@@ -2,7 +2,7 @@
 
 Keep it to one page. Write it first, then update it when testing changes your mind.
 
-**Product:** JourneyIQ · **Team:** Manaat Gautum, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/
+**Product:** JourneyIQ · **Team:** Manaat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/
 
 ## 1. Who is it for?
 
