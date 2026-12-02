@@ -1,10 +1,24 @@
-# [Product name]
+# JourneyIQ
 
-> **One line:** [Who is it for, and what job does it do for them?]
+> **One line:** An AI-powered CRM and customer journey intelligence platform for businesses across industries and sizes.
 
-- **Team:** [Names]
-- **Product Page:** `https://gen-ai-lab-f26.github.io/[your-repo]/`
-- **Live app or demo:** [Link, if you have one]
+- **Team:** Manaat Gautam and Jiya Desai
+- **Product Page:** `https://gen-ai-lab-f26.github.io/journey-iq/`
+- **Live app or demo:** [Pending]
+
+> Know your customers. Know what's next.
+
+## Product and status
+
+JourneyIQ helps marketing and CRM managers, sales professionals, customer success teams, and business owners turn customer information into engagement strategies. The planned catalog supports physical and digital products, services, and subscriptions.
+
+**Current state:** Course template and planning documents. All application capabilities below are planned.
+
+- **Overview, Customers, and Segments** cover workspace progress, persistent customer profiles and histories, CSV import and export, manual entry, and explainable rule-based audiences.
+- **AI Journey Builder and Campaigns** cover editable timelines for customers or segments, deterministic validation, human review, and approved export.
+- **Products & Services, Analytics, and Settings** cover the business catalog, recorded customer and transaction metrics, and configurable brand and business rules.
+
+The first prototype will support one workflow in one workspace. The course pilot will involve one reachable marketing professional whose identity and organization are pending confirmation. See [the product brief](INTENT.md) and [application specification](APP_SPEC.md).
 
 ## Start here
 
@@ -46,6 +60,7 @@ Clone this repo into your cube or onto your laptop, start your agent (Pi, Claude
 | [`docs/index.md`](./docs/index.md) | Your public Product Page: pitch, demo, evidence | Its link |
 | [`INTENT.md`](./INTENT.md) | Your one-page product brief | Yes |
 | [`TEST_LOG.md`](./TEST_LOG.md) | Baseline, five checks, testers, fixes | Yes |
+| [`APP_SPEC.md`](./APP_SPEC.md) | Prototype requirements and acceptance criteria | Reference |
 | [`AGENTS.md`](./AGENTS.md) | The rules your agent reads first | |
 | [`.env.example`](./.env.example) | Where API keys go. Your real `.env` stays off GitHub. | |
 
@@ -54,12 +69,24 @@ The [Final Project brief](https://www.icerynk.com/c/fa26-tech-ub-41-7w2-001/cont
 ## Working from your cube or laptop
 
 ```bash
-git clone https://github.com/gen-ai-lab-f26/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/gen-ai-lab-f26/journey-iq.git
+cd journey-iq
 ```
 
 Pull before you start (`git pull`), commit when something works, and push when you're done (`git push`). Pushing from your cube asks for your GitHub username and a password: use a personal access token (GitHub → Settings → Developer settings → Personal access tokens), never your GitHub password. Treat the token like a password and keep it out of the repo.
 
-## Running it
+## Development setup
 
-[Ask your agent to write the exact install and run commands here and in `AGENTS.md`.]
+Clone as shown above. The documentation can be edited locally or on GitHub. The proposed stack is a server-rendered Python application, SQLite for local persistence, and server-side OpenRouter. Install, run, and executable check commands are pending implementation and will be documented here and in [AGENTS.md](AGENTS.md). When a local provider integration is ready, copy `.env.example` to `.env` and set the key privately. Configure hosted keys through the hosting provider's environment settings.
+
+## Course submission checklist
+
+The rubric allocates 25 points each to the user problem and product case, the working prototype and guardrails, evaluation and real-person testing, and live demonstration and clarity.
+
+- [ ] Working AI product validated with one specific, reachable user
+- [ ] Course-template GitHub repository ready for submission
+- [ ] Public GitHub Pages Product Page from [docs/index.md](docs/index.md)
+- [ ] One-page [INTENT.md](INTENT.md) with measured per-run cost and a monthly AI and hosting projection at 50 users
+- [ ] Completed [TEST_LOG.md](TEST_LOG.md) with baseline, five or more checks including an adversarial case, two to three uncoached outside testers, and a real failure fixed and retested
+- [ ] Five-minute live demo, 90-second backup video, presentation slides, and an evidence-based readiness decision
+- [ ] API keys stored in environment variables

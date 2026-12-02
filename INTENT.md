@@ -1,50 +1,41 @@
 # INTENT.md: one-page product brief
 
-Keep it to one page. Write it first, then update it when testing changes your mind.
-
-**Product:** JourneyIQ · **Team:** Manaat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/
+**Product:** JourneyIQ · **Team:** Manaat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/ (publication pending)
 
 ## 1. Who is it for?
 
-*A real person or group you can put the prototype in front of before December 8. Not "students" or "busy professionals."*
-
-- **The person:** TBD (owner of a small coffee shop near NYU that has a customer list but no marketing staff)
-- **How you'll reach them to test:** In person or by email before December 8; we'll sit with them for 20 minutes while they run JourneyIQ on their own customer data.
+JourneyIQ serves customer-facing teams and business owners across industries and sizes. The course pilot focuses on one reachable marketing professional who plans personalized campaigns. **Participant, organization, and session:** [pending user confirmation]. Confirm access to authorized records and a real planning task.
 
 ## 2. Their workflow today, and with your product
 
-- **Today (before):** The owner exports a customer list or scrolls through their POS/email tool, guesses who hasn't come back, writes a generic promo, and sends it to everyone, usually whenever they find time. There's no clear reason behind who gets what or when.
-- **With your product (after):** The owner uploads their customer/purchase data. JourneyIQ groups customers by where they are in their journey (new, regular, slipping away, lapsed), recommends the next message for each group, suggests when to send it, and explains why. The owner reviews, edits, and approves before anything goes out.
+- **Before (hypothesis):** The operator pulls records from a CRM, spreadsheet, or commerce tool, picks an audience by hand, and drafts messages using separate business reference material. Confirm the actual workflow with the pilot user.
+- **After (planned):** Import a CSV or add customers, choose a customer or rule-based segment, select eligible offerings, generate a journey, review validation and edit the draft, then approve and export the campaign plan.
 
 ## 3. Your core claim
 
-*One sentence a tester could prove wrong.* A small-business owner using JourneyIQ can produce a targeted, ready-to-send message plan for their customers in under 15 minutes, and will rate it as more useful than what they can write on their own.
+In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% versus plain AI chat, with zero invalid offering recommendations in structured testing. These targets are unverified.
 
-## 4. Why not just use a plain AI chat?
+## 4. Why use JourneyIQ alongside a plain AI chat?
 
-*What your product does that pasting the problem into ChatGPT, Claude or Gemini does not.* A general AI chat only knows what you paste into it and gives generic advice. JourneyIQ works from the business's actual customer and purchase data, sorts customers into journey stages automatically, and gives a "what, when, and why" for each group in a consistent format, so the owner would not need to know how to prompt or analyze data.
+JourneyIQ is designed to retain customer and catalog records, apply repeatable segment rules, validate AI output against business data, and tie campaign exports to explicit approval. Compare both workflows on the same task and inputs.
 
 ## 5. Where a person checks the AI
 
-*The step where a person reviews or approves before anything is sent, spent, saved or published.* JourneyIQ never sends anything. The owner reviews every recommended message, timing, and customer group, edits as needed, and approves before copying it into their email/SMS tool. There if more personalization available altogether. 
+The marketer verifies audience, offer, claims, message, and timing, corrects issues, and approves the validated revision before export. The prototype exports campaign plans for manual handoff.
 
-## 6. What one run costs
+## 6. What it costs
 
-*Run it ten times and divide. In your cube, compare the "On me" credit before and after.*
-
-- **Cost per run:** `$`TBD
-- **How you measured it:** We plan to run it 10 times on sample data and compare the "On me" credit before and after, then divide by 10.
+- **Per run:** [unmeasured]. Run ten representative generations and divide total provider charges by ten. Record model, retries, token usage, and any credit-based measurement.
+- **Monthly at 50 users:** AI = 50 × [runs per user per month] × [measured cost per run]. Hosting = [app, database, storage, and any usage charges for the same workload]. **Combined total:** [pending measurements and hosting quote].
 
 ## 7. Your first 50 users
 
-*Where they are, and how you'd reach them.* Independent small businesses around NYU (cafés, hair salons, fitness studios) that already collect customer emails or loyalty data. We plan to reach them by walking in, through NYU small-business and entrepreneurship networks, and through local business associations.
+Start with direct introductions through university, alumni, and professional networks. Recruit operators who own campaign planning and can export customer records. After testing the pilot workflow, seek referrals and share the demo through local business groups and relevant professional communities.
 
-## 8. Not building (yet)
+## 8. Not building yet
 
-- Automatically sending emails/texts (owner copies and sends manually)
-- Direct integrations with Shopify, Square, or Mailchimp (CSV upload only for now)
-- Ad campaigns or posting on social media platforms
+Live delivery, third-party CRM integrations, multi-tenancy, enterprise authentication, billing, and complex automation.
 
 ## 9. Riskiest assumption
 
-*The one thing that sinks the product if it's wrong. Test it first.* That small-business owners have usable customer data (names, purchase dates, what they bought) they can easily export. If they do not, JourneyIQ has nothing to work from. We will test this first by asking our tester what data they actually have and in what format.
+An operator can supply authorized records with the fields needed to build a useful audience. Confirm the pilot user's data format, available fields, and permission to use the data before building importer support beyond the proposed schema.

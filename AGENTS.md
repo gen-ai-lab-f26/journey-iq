@@ -4,16 +4,16 @@ Your agent reads this file first. Keep it short and current.
 
 ## Project
 
-- **What this builds:** [One or two sentences]
+- **What this builds:** JourneyIQ is a planned CRM and AI customer journey platform for businesses across industries and sizes. See `APP_SPEC.md` for prototype scope.
 - **Who it's for:** see `INTENT.md`
-- **Stack:** [For example: Python 3.12, one HTML page, the OpenRouter API]
+- **Stack:** Proposed server-rendered Python app, SQLite for local development, and OpenRouter.
 - **Product Page:** `docs/index.md`, plain Markdown that GitHub Pages turns into the team's public page. Fill it only with facts from `INTENT.md` and `TEST_LOG.md`, and leave a [bracket] where the team has no answer yet.
 
 ## Commands
 
-- **Install:** `[For example: python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt]`
-- **Run:** `[For example: python app.py]`
-- **Check:** `[For example: python tests/check.py]`
+- **Install:** Pending implementation.
+- **Run:** Pending implementation.
+- **Check:** Use `git diff --check` for documentation edits. Application checks are pending implementation.
 
 ## Rules
 
@@ -24,3 +24,16 @@ Your agent reads this file first. Keep it short and current.
 5. **No secrets in code.** Read keys from `.env`. Add new variable names to `.env.example`, never their values.
 6. **Ask before acting on the world.** Don't send messages, spend money or publish anything without a person's OK.
 7. **Stop when stuck.** If a fix fails twice, stop, say what failed, and ask before trying a third way.
+
+## AI and data guardrails
+
+- Keep provider calls and credentials server-side. Use `.env` locally and the host's environment settings when deployed. Keep customer data, prompts, and raw provider output out of commits and logs.
+- Use authorized data, minimize model inputs to segment aggregates or verified nonidentifying customer attributes and relevant business facts, and label synthetic evidence. Verify access controls before using private data in a hosted prototype.
+- Treat uploaded and generated text as untrusted. Validate inputs and model output in code. Require explicit approval of the current validated revision before export.
+- Record reproducible checks, equivalent baseline inputs, two to three uncoached tester observations, and a real failure with a retest in `TEST_LOG.md`. Keep documentation checks separate from product evidence.
+
+## Implementation priorities
+
+- Follow the roadmap in `APP_SPEC.md`. Start with persisted customer and offering records and synthetic import fixtures. Verify targeting and approval with a deterministic provider double before adding model calls.
+- Validate offering availability, repeat-purchase eligibility, channel consent, frequency, and revision freshness in server-side code. Test malformed outputs and stale and unapproved exports.
+- Preserve the course template and distinguish planned scope, synthetic results, and observed real-user evidence.
