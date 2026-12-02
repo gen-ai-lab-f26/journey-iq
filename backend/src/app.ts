@@ -1,0 +1,22 @@
+import express from 'express';
+import helmet from 'helmet';
+import type { DatabaseSync } from 'node:sqlite';
+import { createHealthRouter } from '../routes/health.ts';
+import { ApiError, errorHandler } from './http.ts';
+
+export function createApp(database: DatabaseSync) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use((_request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api', createHealthRouter(database));
+  // Mount future resource routers under /api before the JSON fallback.
+  app.use((_request, _response, next) => {
+    next(new ApiError(404, 'NOT_FOUND', 'This endpoint does not exist.'));
+  });
+  app.use(errorHandler);
+  return app;
+}

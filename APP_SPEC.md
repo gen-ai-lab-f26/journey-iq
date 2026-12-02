@@ -1,6 +1,6 @@
 # JourneyIQ application specification
 
-**Status:** Planned. The repository contains course and planning documents.
+**Status:** Stage 1 technical foundation. Product workflows below are planned.
 
 **Tagline:** Know your customers. Know what's next.
 
@@ -8,7 +8,7 @@ JourneyIQ turns customer information into actionable engagement strategies. It s
 
 ## Architecture and scope
 
-Use a single server-rendered Python application with HTML templates and lightweight JavaScript for import previews and timeline editing. Use SQLite with foreign keys, schema migrations, and transactions for local persistence. Put business rules in server-side services shared by page actions, approval, and export. Call OpenRouter through a server-side adapter with a bounded timeout and injectable test double. Run deterministic tests with fixtures and a fixed workspace-local clock. A hosted pilot needs persistent storage, HTTPS, restricted workspace access, and a data-handling review before private data is used. Host and framework selections remain open.
+Use a React and TypeScript frontend with Vite, Tailwind CSS, Lucide, and Recharts, backed by an Express and TypeScript API on Node.js. Use SQLite with foreign keys, schema migrations, and transactions for local persistence. Put business rules in server-side services shared by page actions, approval, and export. Call OpenRouter through a server-side adapter with a bounded timeout and injectable test double. Run deterministic tests with fixtures and a fixed workspace-local clock. A hosted pilot needs persistent storage, HTTPS, restricted workspace access, and a data-handling review before private data is used. Hosting remains open. OpenRouter integration follows the deterministic workflow checks.
 
 The first vertical slice supports one workspace, email plans, CSV customer import, manually maintained offerings, individual or segment targeting, and approved CSV export. Develop the remaining requirements in stages. Future commercial scope includes multi-tenancy, enterprise authentication, billing, live delivery, external CRM integrations, and complex automation.
 
@@ -76,8 +76,8 @@ Use Inter, Lucide icons, white cards, subtle borders, restrained shadows, and co
 
 | Stage | Scope | Exit check |
 | --- | --- | --- |
-| 1. Persistent CRM foundation | Workspace, schema migrations, customer and offering entry, synthetic fixtures, customer CSV preview and atomic import. | Valid records survive restart, duplicate and invalid imports report actionable errors, and relationship constraints hold. |
-| 2. Targeting and eligibility | Purchases, consent, settings, canned and custom segment rules, match explanations. | Fixed-clock fixtures verify rule boundaries, offering eligibility, and channel consent for both audience types. |
+| 1. Technical foundation | SQLite schema and migrations, fictional fixtures, Express health endpoint, React routes, and design tokens. | Servers start, frontend health reaches SQLite, and fictional records survive restart. |
+| 2. CRM entry and targeting | Customer and offering entry, customer CSV preview and atomic import, purchases, consent, settings, segments, and match explanations. | Invalid imports leave data intact. Fixed-clock fixtures verify segment boundaries, offering eligibility, and channel consent. |
 | 3. Journey validation and handoff | Generate a structured fixture timeline, edit and validate, review, approve, and export. | Direct draft export and stale approvals fail. Approved CSV matches the reviewed revision. |
 | 4. AI provider integration | Replace fixture provider in normal use, keep the test double, and handle timeouts and malformed responses. | Controlled tests show safe failures and prompt-injection text cannot bypass rules. Measure actual costs only after authorized runs. |
 | 5. Complete supporting views | Finish catalog import, customer management and histories, campaign duplication and archive, overview, analytics, and laptop UI checks. | Fixture metrics reconcile and each navigation destination has working controls and states. |

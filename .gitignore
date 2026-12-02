@@ -28,3 +28,16 @@ build/
 out/
 .DS_Store
 *.log
+
+# Private records, local databases, and temporary files
+private-data/
+uploads/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+tmp/
+*.tmp
+*.tsbuildinfo

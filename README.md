@@ -12,7 +12,7 @@
 
 JourneyIQ helps marketing and CRM managers, sales professionals, customer success teams, and business owners turn customer information into engagement strategies. The planned catalog supports physical and digital products, services, and subscriptions.
 
-**Current state:** Course template and planning documents. All application capabilities below are planned.
+**Current state:** Stage 1 technical foundation. Local navigation, API health, and SQLite setup are available. The CRM capabilities below are planned.
 
 - **Overview, Customers, and Segments** cover workspace progress, persistent customer profiles and histories, CSV import and export, manual entry, and explainable rule-based audiences.
 - **AI Journey Builder and Campaigns** cover editable timelines for customers or segments, deterministic validation, human review, and approved export.
@@ -77,7 +77,26 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Development setup
 
-Clone as shown above. The documentation can be edited locally or on GitHub. The proposed stack is a server-rendered Python application, SQLite for local persistence, and server-side OpenRouter. Install, run, and executable check commands are pending implementation and will be documented here and in [AGENTS.md](AGENTS.md). When a local provider integration is ready, copy `.env.example` to `.env` and set the key privately. Configure hosted keys through the hosting provider's environment settings.
+Use Node.js 24 or newer and npm from the repository root.
+
+```sh
+npm ci             # Install locked dependencies
+npm run db:init    # Apply migrations to the local SQLite database
+npm run db:seed    # Optional, load a dedicated fictional workspace
+npm run dev        # Start Vite and Express together
+npm test           # Run automated foundation checks
+npm run typecheck  # Check all TypeScript
+npm run build      # Produce frontend/dist
+```
+
+Open http://127.0.0.1:5173. Overview checks Express at `/api/health` through the Vite proxy. Express defaults to port 3001 and applies migrations on startup. For overrides, copy `.env.example` to `.env` and set `API_PORT` or `DB_PATH`. Defaults work with no environment file. Stage 1 uses no API key.
+
+- `frontend/` contains React routes and Tailwind design tokens. Lucide provides icons and Recharts is installed for future analytics.
+- `backend/` contains the Express app, health route, configuration, and error handling.
+- `database/` contains tracked SQL migrations and optional fictional fixtures. Local SQLite defaults to `private-data/journeyiq.sqlite`. Keep private customer files in an ignored directory.
+- `shared/` contains common API types and validation. `tests/` contains local automated checks.
+
+The build is a static frontend artifact. A later deployment needs an SPA fallback and a same-origin route to Express for `/api`. The course Product Page in `docs/` is separate.
 
 ## Course submission checklist
 

@@ -64,3 +64,19 @@ Give each outside tester the task and observe without coaching. Record if they n
 | --- | --- | --- |
 | 2026-12-02 | Git diff whitespace check and repository-local Markdown link, edit scope, original agent rule, and brief length checks | Passed for the five documentation files. |
 | 2026-12-02 | Expanded planning review for whitespace, local links, template preservation, course rules, brief length, eight sections and palette, six roadmap stages, and eight planned checks | Passed. |
+
+## 8. Technical foundation verification
+
+Executed December 2, 2026 with Node.js 26.14.0 and npm 11.21.3. Database and browser checks used fictional data.
+
+| Check | Observed result |
+| --- | --- |
+| Locked dependencies | Clean `npm ci` in a temporary copy installed 225 packages. npm reported zero vulnerabilities and warnings about optional dependency install scripts. |
+| SQLite initialization and seed | `db:init` applied the schema. `db:seed` loaded the fictional workspace. A second seed reported it already existed. |
+| Automated foundation tests | Three passed. Covered migration and seed persistence, foreign-key and check constraints, live health and error envelopes, and API port validation. |
+| TypeScript and production frontend | `npm run typecheck` and `npm run build` passed in the clean copy. |
+| Dev startup and connectivity | `npm run dev` started Vite and Express. Direct and proxied health calls returned the live database status. Headless Chrome rendered the Overview connection status and the Customer Profile route. |
+| Restart persistence | Both dev processes were stopped and started again. SQLite still contained four fictional customers and four offerings, and health passed again. |
+| Git exclusions | `git check-ignore` matched actual environment file patterns, credential fixtures, dependencies, private-data and upload paths, SQLite sidecars, temporary files, and generated frontend output. |
+
+Initial checkout runs stalled and one reinstall hit a package-read error. A clean temporary copy verified the lockfile and browser smoke test. A subsequent install succeeded in the original checkout. The sandboxed HTTP test could not start its listener and its cleanup masked the startup error. After adjusting cleanup to preserve the original error, TypeScript, all three tests, and the production build passed in the original checkout with loopback access.
