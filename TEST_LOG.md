@@ -80,3 +80,7 @@ Executed December 2, 2026 with Node.js 26.14.0 and npm 11.21.3. Database and bro
 | Git exclusions | `git check-ignore` matched actual environment file patterns, credential fixtures, dependencies, private-data and upload paths, SQLite sidecars, temporary files, and generated frontend output. |
 
 Initial checkout runs stalled and one reinstall hit a package-read error. A clean temporary copy verified the lockfile and browser smoke test. A subsequent install succeeded in the original checkout. The sandboxed HTTP test could not start its listener and its cleanup masked the startup error. After adjusting cleanup to preserve the original error, TypeScript, all three tests, and the production build passed in the original checkout with loopback access.
+
+### Development startup retest
+
+On December 2, 2026, dependency and project files in the original checkout were marked dataless by macOS. The stalled run eventually served Vite HTML while Express still had no listener. I stopped that JourneyIQ run, reinstalled the locked dependencies in place, and requested local downloads for the offloaded source and database files. The original `npm run dev` command then started Vite on port 5173 and Express on port 3001. Direct Express and Vite-proxied health requests both reported a connected database. Headless Chrome loaded `http://127.0.0.1:5173/` and displayed “API and database connected.” The project is still in a sync-managed directory, so offloading can recur.
