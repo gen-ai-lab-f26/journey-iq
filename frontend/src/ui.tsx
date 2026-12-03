@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CircleAlert, Inbox, LoaderCircle, X } from 'lucide-react';
 
 export function Heading({ title, detail, actions }: { title: string; detail: string; actions?: ReactNode }) {
@@ -53,4 +53,17 @@ export function money(minor: number, currency: string) {
   const format = new Intl.NumberFormat('en', { style: 'currency', currency });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(minor / 10 ** digits);
+}
+
+export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} aria-label={title} onCancel={event => { event.preventDefault(); close(); }} className="crm-dialog">
+    <div className="dialog-title"><h2>{title}</h2><button className="button" onClick={close}>Close</button></div>
+    {children}
+  </dialog>;
+}
+
+export function Alert({ text }: { text: string }) {
+  return text ? <p role="alert" className="notice crm-error">{text}</p> : null;
 }

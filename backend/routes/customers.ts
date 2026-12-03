@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Router, json, type Request, type Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { channels, consentValues, interactionChannels, type CustomerInput, type ImportRow } from '../../shared/customers.ts';
+import { channels, consentValues, interactionChannels, type CustomerInput, type ImportInspection, type ImportPreview, type ImportRow, type ImportSummary } from '../../shared/customers.ts';
 import { lifecycleLabels } from '../../shared/workspace.ts';
-import { customerCsv, parseCustomerCsv } from '../src/customer-csv.ts';
+import { customerCsv, mapRow, readCustomerCsv, suggestMapping, validateMapping } from '../src/customer-csv.ts';
 import { activity, atomic, duplicate, findCustomer, getWorkspace, profile, records, saveCustomer } from '../src/customer-store.ts';
 import { choice, customerInput, dateValue, integer, invalid, object, string } from '../src/customer-validation.ts';
 import { ApiError } from '../src/http.ts';
@@ -73,47 +73,114 @@ export function createCustomersRouter(db: DatabaseSync) {
     }))));
   });
 
-  function review(source: string, workspace?: string) {
+  function importFile(body: Record<string, unknown>) {
+    if (typeof body.csv !== 'string' || !body.csv.trim() || Buffer.byteLength(body.csv) > 500000) {
+      invalid('Select a CSV up to 500 KB.');
+    }
+    return readCustomerCsv(body.csv);
+  }
+
+  function review(body: Record<string, unknown>, workspace?: string) {
+    const { headers, rows } = importFile(body);
+    const mapping = validateMapping(body.mapping, headers);
     const seenRefs = new Set<string>();
     const seenEmails = new Set<string>();
-    return parseCustomerCsv(source).map(({ row, values }): { result: ImportRow; input?: CustomerInput } => {
-      const result: ImportRow = { row, reference: values?.reference?.slice(0,250) ?? '', name: '' };
+    const entries = rows.map(({ row, fields, error }): { result: ImportRow; input?: CustomerInput } => {
+      const result: ImportRow = { row, reference: '', name: '', error };
+      if (error) return { result };
+      const values = mapRow(fields, mapping);
+      result.reference = values.reference?.slice(0, 250) ?? '';
+      const names = values.fullName?.split(/\s+/) ?? [];
+      if (!values.firstName && !values.lastName && names[0]) {
+        values.firstName = names[0];
+        values.lastName = names.slice(1).join(' ');
+      }
+      result.name = [values.firstName, values.lastName].filter(Boolean).join(' ') || values.company || '';
+      if (!result.name) {
+        result.missing = true;
+        result.error = 'A customer name or company is required.';
+        return { result };
+      }
+      result.name = result.name.slice(0, 250);
+      const token = (value: string) => value.toLowerCase().replace(/[ _-]+/g, '');
+      const normalizedType = token(values.type ?? '');
+      if (['person', 'individual', 'consumer', 'b2c'].includes(normalizedType)) values.type = 'individual';
+      if (['company', 'business', 'organization', 'organisation', 'b2b'].includes(normalizedType)) values.type = 'business';
+      const stage = Object.keys(lifecycleLabels).find(key => token(key) === token(values.lifecycle ?? ''));
+      if (stage) values.lifecycle = stage === 'unknown' ? '' : stage;
+      if (token(values.lifecycle ?? '') === 'unassigned') values.lifecycle = '';
+      if (values.preferredChannel) values.preferredChannel = values.preferredChannel.toLowerCase();
+      for (const channel of channels) {
+        const key = `${channel}Consent` as const;
+        const consent = token(values[key] ?? '');
+        if (['granted','yes','true','1','optedin','subscribed'].includes(consent)) values[key] = 'granted';
+        else if (['denied','no','false','0','revoked','optedout','unsubscribed'].includes(consent)) values[key] = 'denied';
+        else if (consent === 'unknown') values[key] = 'unknown';
+      }
       try {
-        if (!values) invalid('Column count does not match the header.');
-        const input = customerInput(values);
-        result.name = [input.firstName, input.lastName].filter(Boolean).join(' ') || input.company;
-        const reference = input.reference.toLowerCase();
-        result.duplicate = seenRefs.has(reference) || Boolean(input.email && seenEmails.has(input.email)) || Boolean(workspace && duplicate(db, workspace, input));
+        const input = customerInput({ ...values, reference: values.reference || randomUUID() });
+        const reference = values.reference?.toLowerCase();
+        result.duplicate = Boolean(reference && seenRefs.has(reference)) || Boolean(input.email && seenEmails.has(input.email))
+          || Boolean(workspace && duplicate(db, workspace, input));
         if (!result.duplicate) {
-          seenRefs.add(reference);
+          if (reference) seenRefs.add(reference);
           if (input.email) seenEmails.add(input.email);
         }
         return { result, input };
-      } catch (error) {
-        if (!(error instanceof ApiError)) throw error;
-        result.error = error.message;
+      } catch (failure) {
+        if (!(failure instanceof ApiError)) throw failure;
+        result.error = failure.message;
         return { result };
       }
     });
+    const results = entries.map(entry => entry.result);
+    const invalidCount = results.filter(row => row.error).length;
+    const duplicates = results.filter(row => row.duplicate).length;
+    const preview: ImportPreview = {
+      rows: results, total: rows.length, valid: rows.length - invalidCount - duplicates,
+      invalid: invalidCount, duplicates, missing: results.filter(row => row.missing).length,
+      unmapped: mapping.filter(field => !field).length,
+    };
+    return { entries, preview };
   }
+  router.post('/customers/import/columns', (request, response) => {
+    const { headers, rows } = importFile(object(request.body));
+    const inspection: ImportInspection = {
+      columns: headers.map((header, index) => ({
+        header: header.slice(0, 250),
+        examples: rows.slice(0, 10).filter(row => !row.error).map(row => row.fields[index].trim().slice(0, 100)).filter(Boolean).slice(0, 2),
+      })),
+      suggested: suggestMapping(headers),
+      total: rows.length,
+    };
+    success(response, inspection);
+  });
   router.post('/customers/import/preview', (request, response) => {
-    const source = string(object(request.body).csv, 'CSV', 500000);
-    success(response, review(source, getWorkspace(db)?.id).map(entry => entry.result));
+    const body = object(request.body);
+    const { preview } = review(body, getWorkspace(db)?.id);
+    success(response, body.mapping === undefined ? preview.rows : preview);
   });
   router.post('/customers/import', (request, response) => {
     const body = object(request.body);
-    if (body.confirm !== true || typeof body.skipDuplicates !== 'boolean') invalid('Confirm the import and specify how to handle duplicates.');
-    const source = string(body.csv, 'CSV', 500000);
-    const summary = atomic(db, () => {
-      const workspace = getWorkspace(db, true)!;
-      const entries = review(source, workspace.id);
-      if (entries.some(entry => entry.result.error)) invalid('Correct invalid rows before importing.');
-      const skipped = entries.filter(entry => entry.result.duplicate).length;
-      if (skipped && !body.skipDuplicates) throw new ApiError(409, 'DUPLICATE_CUSTOMER', 'Review the duplicate rows and explicitly choose to skip or correct them.');
-      for (const entry of entries) if (!entry.result.duplicate) saveCustomer(db, workspace.id, entry.input!);
-      return { imported: entries.length - skipped, skipped };
+    if (body.confirm !== true || typeof body.skipDuplicates !== 'boolean'
+        || (body.skipInvalid !== undefined && typeof body.skipInvalid !== 'boolean')) {
+      invalid('Confirm the import and specify which rows to skip.');
+    }
+    const summary: ImportSummary = atomic(db, () => {
+      const workspace = getWorkspace(db);
+      const { entries, preview } = review(body, workspace?.id);
+      if (preview.invalid && !body.skipInvalid) invalid('Correct invalid rows or explicitly skip them.');
+      if (preview.duplicates && !body.skipDuplicates) throw new ApiError(409, 'DUPLICATE_CUSTOMER', 'Review duplicates and explicitly choose to skip them.');
+      if (preview.valid) {
+        const target = workspace ?? getWorkspace(db, true)!;
+        for (const { result, input } of entries) {
+          if (input && !result.duplicate) saveCustomer(db, target.id, input);
+        }
+      }
+      return { imported: preview.valid, skipped: preview.invalid + preview.duplicates,
+        duplicates: preview.duplicates, invalid: preview.invalid, failed: 0 };
     });
-    success(response, summary, 201);
+    success(response, body.mapping === undefined ? { imported: summary.imported, skipped: summary.skipped } : summary, 201);
   });
   router.post('/customers', (request, response) => {
     const input = customerInput(request.body);
@@ -130,7 +197,7 @@ export function createCustomersRouter(db: DatabaseSync) {
       const workspace = workspaceId();
       findCustomer(db, workspace, request.params.id);
       db.prepare(`UPDATE customers SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,
-        display_name=NULL,first_name=NULL,last_name=NULL,company=NULL,job_title=NULL,location=NULL,
+        display_name=NULL,first_name=NULL,last_name=NULL,company=NULL,job_title=NULL,website=NULL,location=NULL,
         acquisition_source=NULL,preferred_channel=NULL,notes=NULL,tags_json='[]' WHERE workspace_id=? AND id=?`).run(workspace, request.params.id);
       for (const table of ['customer_contacts','customer_preferences','marketing_consents','customer_notes']) {
         db.prepare(`DELETE FROM ${table} WHERE workspace_id=? AND customer_id=?`).run(workspace, request.params.id);

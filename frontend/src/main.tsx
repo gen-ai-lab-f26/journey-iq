@@ -16,7 +16,8 @@ const CustomerProfile = lazy(() => import('./customers.tsx').then(module => ({ d
 const Segments = lazy(() => import('./pages.tsx').then(module => ({ default: module.Segments })));
 const JourneyBuilder = lazy(() => import('./pages.tsx').then(module => ({ default: module.JourneyBuilder })));
 const Campaigns = lazy(() => import('./pages.tsx').then(module => ({ default: module.Campaigns })));
-const Offerings = lazy(() => import('./pages.tsx').then(module => ({ default: module.Offerings })));
+const Catalog = lazy(() => import('./catalog.tsx').then(module => ({ default: module.Catalog })));
+const OfferingProfile = lazy(() => import('./catalog.tsx').then(module => ({ default: module.OfferingProfile })));
 const Settings = lazy(() => import('./pages.tsx').then(module => ({ default: module.Settings })));
 
 const sections: Record<string, WorkspaceSection> = {
@@ -43,10 +44,11 @@ function App() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const { pathname } = useLocation();
   const isCustomerList = pathname === '/customers';
+  const isCatalog = pathname === '/offerings' || pathname.startsWith('/offerings/');
   const isProfile = pathname.startsWith('/customers/');
-  const section = isProfile ? 'offerings' : sections[pathname] ?? 'settings';
+  const section = isProfile ? 'offerings' : isCatalog ? 'settings' : sections[pathname] ?? 'settings';
   const data = loaded?.section === section ? loaded.data : null;
-  const context = pages.find(page => page.path === pathname)?.title ?? (pathname.startsWith('/customers/') ? 'Customer profile' : 'Page unavailable');
+  const context = pages.find(page => page.path === pathname)?.title ?? (isProfile ? 'Customer profile' : isCatalog ? 'Offering profile' : 'Page unavailable');
 
   const refresh = () => setAttempt(value => value + 1);
 
@@ -92,14 +94,17 @@ function App() {
         <div className="workspace-label"><span>{loaded?.data.workspace?.name ?? 'Local workspace'}</span>{loaded?.data.workspace?.fictional === 1 && <Badge tone="orange">Fictional sample data</Badge>}</div>
       </header>
       <main className="content" id="main-content">
-        {isCustomerList ? <Suspense fallback={<Loading />}><Customers refresh={refresh} /></Suspense> : failedSection === section ? <><Heading title={context} detail="Check the local connection and try again." /><ErrorNotice retry={() => { setFailedSection(null); setConnected(null); setAttempt(value => value + 1); }} /></> :
+        {isCatalog ? <Suspense fallback={<Loading />}><Routes>
+          <Route path="/offerings" element={<Catalog />} />
+          <Route path="/offerings/:offeringId" element={<OfferingProfile key={pathname} />} />
+          <Route path="*" element={<Heading title="Page unavailable" detail="Choose an offering from the catalog." />} />
+        </Routes></Suspense> : isCustomerList ? <Suspense fallback={<Loading />}><Customers refresh={refresh} /></Suspense> : failedSection === section ? <><Heading title={context} detail="Check the local connection and try again." /><ErrorNotice retry={() => { setFailedSection(null); setConnected(null); setAttempt(value => value + 1); }} /></> :
           !data ? <Loading /> : <Suspense fallback={<Loading />}><Routes>
             <Route path="/" element={<Overview data={data} connected={connected} />} />
             <Route path="/customers/:customerId" element={<CustomerProfile key={pathname} workspace={data} refresh={refresh} />} />
             <Route path="/segments" element={<Segments data={data} />} />
             <Route path="/journeys" element={<JourneyBuilder data={data} />} />
             <Route path="/campaigns" element={<Campaigns data={data} />} />
-            <Route path="/offerings" element={<Offerings data={data} />} />
             <Route path="/analytics" element={<Analytics data={data} />} />
             <Route path="/settings" element={<Settings data={data} />} />
             <Route path="*" element={<Heading title="Page unavailable" detail="Choose a workspace page from the navigation." actions={<Link to="/" className="button">Back to Overview</Link>} />} />

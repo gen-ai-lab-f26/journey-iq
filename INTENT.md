@@ -1,6 +1,6 @@
 # INTENT.md: one-page product brief
 
-**Product:** JourneyIQ · **Team:** Manaat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/ (publication pending)
+**Product:** JourneyIQ · **Team:** Mannat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/ (publication pending)
 
 ## 1. Who is it for?
 

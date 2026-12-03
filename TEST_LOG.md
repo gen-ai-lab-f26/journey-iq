@@ -137,3 +137,37 @@ TypeScript, all six automated tests, and the production build passed in the orig
 On three local headless Chrome navigations with the browser cache disabled, Overview was ready in 119 ms each time. The empty-workspace overview request was 163 bytes and took about 6 ms in curl. Customers and Analytics navigation passed with no Chrome console errors or warnings. These timings describe the local preview after startup.
 
 A separate seeded Chrome run verified that the deferred growth chart renders, recorded revenue stays correct, and segment counts appear. It reported zero console errors or warnings. The first seeded attempt failed during another partial source read and passed after restoring the files.
+
+## 12. Flexible CSV import verification
+
+The previous parser rejected a fictional Zoho-style file with `FIRST NAME`, `Account Name`, and extra columns because it required an exact template with `reference`. The replacement accepts positional mappings, suggests common aliases, generates references, previews row issues, and requires explicit choices before skipping invalid or duplicate records. Website data uses migration 003.
+
+- TypeScript, all seven automated tests, and the production build passed in the original checkout. Regression checks covered the JourneyIQ template, a BOM-prefixed Zoho-style fixture, mixed capitalization and spacing, generated references, ignored columns, quoted comma and multiline values, duplicate emails, missing consent, malformed rows, and protection against overwriting existing records.
+- Headless Chrome at 1280px uploaded the same fictional Zoho-style file, changed the Website mapping, verified the duplicate-destination control, reviewed one ready row and two skipped rows, and confirmed the import. The customer and website survived refresh, and Overview reflected the new record. No Chrome console errors or warnings were reported.
+
+The regular preview returned HTTP 200 for Customers and the new import inspection route at port 5173. The first API reload was blocked by a partial synced-file read. The retry verified complete source reads before replacing the process. The localhost probe inspected a fictional CSV without importing rows.
+
+## 13. Stage 4 catalog verification
+
+Executed December 3, 2026 in the original checkout with isolated fictional datasets.
+
+- TypeScript, all nine automated tests, and the production build passed. Coverage included all four offering types, physical inventory, recurring billing, edit and search, flexible CSV mapping and generated references, duplicate and malformed value rejection, archive confirmation, historical transaction totals, and database reopen. The eligibility tests covered unavailable, discontinued, out-of-stock, disabled, repeat-blocked, and interval-blocked offerings, plus explicit complementary and upgrade relationships.
+- A Stage 3 migration fixture retained four existing offerings and all recorded purchase amounts after migration 004. SQLite reported no foreign-key violations.
+- Chrome passed the catalog, offering profile, and customer transaction form at 1280px and 1440px without page overflow. The catalog wizard imported a fictional nonstandard CSV. A recorded price override persisted after a catalog price edit and archive, and the archived offering remained selectable for historical transactions. The customer CSV wizard passed its separate regression run. No Chrome console errors or warnings were observed.
+- An initial TypeScript check found that the shared CSV export signature required every object property to be text. Restricting it to the selected columns kept numeric catalog metadata out of the export type. TypeScript and the spreadsheet-safe CSV checks passed on retest.
+- The local SQLite file was already tracked despite an existing ignore rule. It was removed from the Git index with the local file preserved, and Git confirmed the file is ignored. Earlier commits were left intact.
+- The normal port 5173 preview returned HTTP 200 for the catalog page, catalog API, and health endpoint after reloading Express.
+
+## 14. Git and local filesystem recovery
+
+On December 3, 2026 the reported `git add .` failed on a short read of `frontend/src/dashboard.tsx`. Requested local downloads for the project and Git metadata and verified complete reads for 55 project files. Git history inspection also found a malformed sync-conflict ref named `refs/remotes/origin/main 2`. Its commit was already reachable from both main and the local origin/main tracking ref. The malformed ref was moved to a separate backup, preserving the ref file and commit history.
+
+The audit scanned eight commits reachable from local refs and 72 unique Git blobs. The only database path found was `private-data/journeyiq.sqlite`, introduced in `d5227ca84b6da432b904d17feca665c3e0bcb2d1` and present in `c83cb4b4bd0a10999d2250b329e6b9d3fe8da8ba`. A read-only inspection found zero populated application tables in either committed snapshot. No separate customer-data exports or credentials matched the checks. The latter commit was the local `origin/main` tracking tip. The audit scanned local refs and common credential patterns. It made no live remote requests.
+
+SQLite integrity and foreign-key checks passed against the current local database in read-only mode. The database removal was already staged, and ignore checks matched local database and sidecar filenames, actual environment files, credential examples, dependencies, and customer imports kept in `private-data/` or `uploads/`. TypeScript, all nine automated tests, and the production build passed in the original project directory.
+
+The first hydrated staging retry completed `git add .`. A follow-up whitespace check found one existing blank line at the end of `frontend/src/csv-importer.tsx`. The recovery left application source unchanged. Staged private-path and credential-pattern checks excluded the SQLite file from the index and retained its staged removal.
+
+A fresh Chrome session opened Overview, Customers, Products & Services, and both CSV dialogs at the normal preview URL with zero console errors or warnings. Frontend, health, customer, and offering endpoints returned HTTP 200. End-to-end write and import checks passed in the automated suite using isolated fictional data. A new isolated Chrome write-workflow retry hit a partial source read during server startup.
+
+The local database passed integrity and foreign-key checks again. Across the audit window, customer and transaction counts matched and the offering count increased, so a byte-for-byte match was not observed across that window. The recovery used read-only SQLite checks on the existing database. Workflow tests wrote only to isolated databases. No history rewrite or push was performed.

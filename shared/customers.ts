@@ -2,7 +2,7 @@ export const channels = ['email', 'sms', 'phone', 'postal'] as const;
 export const consentValues = ['unknown', 'granted', 'denied'] as const;
 export const interactionChannels = ['email', 'sms', 'phone', 'postal', 'meeting', 'support', 'other'] as const;
 export const csvFields = [
-  'reference', 'firstName', 'lastName', 'email', 'phone', 'company', 'jobTitle', 'type', 'location',
+  'reference', 'firstName', 'lastName', 'email', 'phone', 'company', 'jobTitle', 'website', 'type', 'location',
   'source', 'lifecycle', 'tags', 'preferredChannel', 'emailConsent', 'smsConsent', 'phoneConsent', 'postalConsent', 'preferences', 'notes',
 ] as const;
 export type CustomerInput = Record<typeof csvFields[number], string>;
@@ -18,4 +18,12 @@ export type CustomerProfileData = {
   activity: { id: string; description: string; date: string }[];
 };
 export type CustomerList = { records: CustomerRecord[]; total: number; matched: number; page: number; pages: number; sources: string[]; granted: number };
-export type ImportRow = { row: number; reference: string; name: string; error?: string; duplicate?: boolean };
+export type ImportRow = { row: number; reference: string; name: string; error?: string; missing?: boolean; duplicate?: boolean };
+
+export const importFields = [...csvFields, 'fullName'] as const;
+export type ImportField = typeof importFields[number];
+export type ImportMapping = (ImportField | null)[];
+export type ImportColumn = { header: string; examples: string[] };
+export type ImportInspection<Field = ImportField> = { columns: ImportColumn[]; suggested: (Field | null)[]; total: number };
+export type ImportPreview = { rows: ImportRow[]; total: number; valid: number; invalid: number; duplicates: number; missing: number; unmapped: number };
+export type ImportSummary = { imported: number; skipped: number; duplicates: number; invalid: number; failed: number };

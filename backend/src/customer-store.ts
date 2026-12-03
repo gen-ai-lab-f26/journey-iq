@@ -5,7 +5,7 @@ import { ApiError } from './http.ts';
 
 type Workspace = { id: string; fictional: number };
 const selectFields = `SELECT c.id, c.external_ref AS reference, c.display_name AS name, c.first_name AS firstName,
-  c.last_name AS lastName, c.company, c.job_title AS jobTitle, c.customer_type AS type, c.location,
+  c.last_name AS lastName, c.company, c.job_title AS jobTitle, c.website, c.customer_type AS type, c.location,
   c.acquisition_source AS source, c.lifecycle, c.tags_json AS tags, c.preferred_channel AS preferredChannel,
   c.notes, c.created_at AS createdAt, c.updated_at AS updatedAt,
   (SELECT value FROM customer_preferences WHERE workspace_id=c.workspace_id AND customer_id=c.id AND preference='general') AS preferences,
@@ -69,17 +69,17 @@ export function saveCustomer(db: DatabaseSync, workspace: string, input: Custome
   if (existing) findCustomer(db, workspace, existing);
   if (duplicate(db, workspace, input, existing)) throw new ApiError(409, 'DUPLICATE_CUSTOMER', 'A customer already uses this reference or email.');
   const id = existing ?? randomUUID();
-  const { reference, firstName, lastName, company, jobTitle, type, location, source, lifecycle, preferredChannel, notes, tags } = input;
+  const { reference, firstName, lastName, company, jobTitle, website, type, location, source, lifecycle, preferredChannel, notes, tags } = input;
   const displayName = [firstName, lastName].filter(Boolean).join(' ') || company;
-  const fields = [reference, displayName, firstName, lastName, company, jobTitle, type, location, source, lifecycle || null, preferredChannel || null, notes,
+  const fields = [reference, displayName, firstName, lastName, company, jobTitle, website, type, location, source, lifecycle || null, preferredChannel || null, notes,
     JSON.stringify([...new Set(tags.split(',').map(tag => tag.trim()).filter(Boolean))])];
   if (existing) {
-    db.prepare(`UPDATE customers SET external_ref=?,display_name=?,first_name=?,last_name=?,company=?,job_title=?,customer_type=?,location=?,
+    db.prepare(`UPDATE customers SET external_ref=?,display_name=?,first_name=?,last_name=?,company=?,job_title=?,website=?,customer_type=?,location=?,
       acquisition_source=?,lifecycle=?,preferred_channel=?,notes=?,tags_json=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?`)
       .run(...fields, workspace, id);
   } else {
-    db.prepare(`INSERT INTO customers(external_ref,display_name,first_name,last_name,company,job_title,customer_type,location,acquisition_source,
-      lifecycle,preferred_channel,notes,tags_json,workspace_id,id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...fields, workspace, id);
+    db.prepare(`INSERT INTO customers(external_ref,display_name,first_name,last_name,company,job_title,website,customer_type,location,acquisition_source,
+      lifecycle,preferred_channel,notes,tags_json,workspace_id,id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...fields, workspace, id);
   }
   for (const channel of ['email', 'phone'] as const) {
     db.prepare('DELETE FROM customer_contacts WHERE workspace_id=? AND customer_id=? AND channel=?').run(workspace, id, channel);

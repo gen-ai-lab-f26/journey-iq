@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { lifecycleLabels, type WorkspaceView } from '../../shared/workspace.ts';
-import { Badge, Card, Empty, Field, Heading, Table, money } from './ui.tsx';
+import { Badge, Card, Empty, Field, Heading, Table } from './ui.tsx';
 
 export function Segments({ data }: { data: WorkspaceView }) {
   return <><Heading title="Segments" detail="Explore audiences by recorded lifecycle stage." /><div className="dashboard-grid">
@@ -41,20 +41,6 @@ export function Campaigns({ data }: { data: WorkspaceView }) {
     ] }))} /> : <Empty title="No campaigns saved" detail="Campaign records will appear here once available." />}</Card>
     <Card title="Review and approval">{campaign ? <><p className="card-detail">{campaign.name}</p><Badge>{campaign.status.replaceAll('_', ' ')}</Badge><p className="card-detail mt-3">Editing and approval are under development.</p></> : <Empty title="No campaign selected" detail="Select a saved campaign to see its status. Approval controls are under development." />}</Card>
   </div></>;
-}
-
-export function Offerings({ data }: { data: WorkspaceView }) {
-  const [kind, setKind] = useState('');
-  const items = data.offerings.filter(item => !kind || item.kind === kind);
-  return <><Heading title="Products & Services" detail="Browse the offerings and availability saved in this workspace." actions={<Badge>Read only</Badge>} />
-    <Card title="Offering catalog">
-      <div className="toolbar"><Field label="Offering type"><select className="field" value={kind} onChange={event => setKind(event.target.value)}><option value="">All types</option><option value="physical">Physical product</option><option value="digital">Digital product</option><option value="service">Service</option><option value="subscription">Subscription</option></select></Field></div>
-      {items.length ? <Table label="Offering catalog" columns={['Offering', 'Category', 'Type', 'Price', 'Availability']} rows={items.map(item => {
-        const available = item.available && item.inventory !== 0;
-        return { id: item.id, cells: [<><strong>{item.name}</strong><small>{item.code}</small></>, item.category ?? '—', item.kind, item.price === null ? '—' : money(item.price, item.currency), <Badge tone={available ? 'green' : 'neutral'}>{available ? 'Available' : 'Unavailable'}</Badge>] };
-      })} /> : <Empty title={kind ? 'No matching offerings' : 'No offerings saved'} detail={kind ? 'Select another offering type.' : 'Saved products and services will appear here.'} />}
-    </Card>
-  </>;
 }
 
 export function Settings({ data }: { data: WorkspaceView }) {

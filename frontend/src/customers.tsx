@@ -1,32 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { channels, consentValues, csvFields, interactionChannels, type CustomerInput, type CustomerList, type CustomerProfileData, type CustomerRecord, type ImportRow } from '../../shared/customers.ts';
+import { channels, consentValues, csvFields, interactionChannels, importFields, type CustomerInput, type CustomerList, type CustomerProfileData, type CustomerRecord, type ImportField } from '../../shared/customers.ts';
 import { lifecycleLabels, type WorkspaceView } from '../../shared/workspace.ts';
+import { currencyDigits } from '../../shared/offerings.ts';
 import { customerApi, message } from './customer-api.ts';
-import { Badge, Card, Empty, Field, Heading, Loading, Table, money } from './ui.tsx';
+import { CsvImporter } from './csv-importer.tsx';
+import { Alert, Modal, Badge, Card, Empty, Field, Heading, Loading, Table, money } from './ui.tsx';
 
 type Props = { refresh: () => void };
 const stageOptions = Object.entries(lifecycleLabels);
 const labels: Partial<Record<keyof CustomerInput, string>> = {
   reference: 'Customer reference', firstName: 'First name', lastName: 'Last name', email: 'Email', phone: 'Phone',
-  company: 'Company', jobTitle: 'Job title', location: 'Location', source: 'Acquisition source', tags: 'Tags (comma-separated)',
+  company: 'Company', jobTitle: 'Job title', website: 'Website', location: 'Location', source: 'Acquisition source', tags: 'Tags (comma-separated)',
   preferences: 'Customer preferences', notes: 'Profile notes',
 };
 const blank = Object.fromEntries(csvFields.map(key => [key, ''])) as CustomerInput;
 const dateToday = () => new Date().toISOString().slice(0, 10);
-
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} aria-label={title} onCancel={event => { event.preventDefault(); close(); }} className="crm-dialog">
-    <div className="dialog-title"><h2>{title}</h2><button className="button" onClick={close}>Close</button></div>
-    {children}
-  </dialog>;
-}
-
-function Alert({ text }: { text: string }) {
-  return text ? <p role="alert" className="notice crm-error">{text}</p> : null;
-}
 
 function Select({ label, value, set, options }: { label: string; value: string; set: (value: string) => void; options: readonly (readonly [string, string])[] }) {
   return <Field label={label}><select className="field" value={value} onChange={event => set(event.target.value)}>
@@ -52,7 +41,7 @@ function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; cl
     <form className="crm-form" onSubmit={submit}>
       <p className="card-detail">Enter a customer reference and a name or company. Other fields are optional.</p>
       <div className="form-grid">
-        {(['reference','firstName','lastName','email','phone','company','jobTitle','location','source','tags'] as const).map(key =>
+        {(['reference','firstName','lastName','email','phone','company','jobTitle','website','location','source','tags'] as const).map(key =>
           <Field key={key} label={labels[key]!}><input className="field" required={key === 'reference'} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} value={data[key]} onChange={event => update(key)(event.target.value)} /></Field>)}
         <Select label="Customer type" value={data.type} set={update('type')} options={options(['individual','business'])} />
         <Select label="Lifecycle stage" value={data.lifecycle} set={update('lifecycle')} options={[[ '', 'Unassigned'], ...stageOptions.filter(([key]) => key !== 'unknown')]} />
@@ -65,50 +54,14 @@ function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; cl
   </Modal>;
 }
 
-function Importer({ close, done }: { close: () => void; done: (notice: string) => void }) {
-  const [csv, setCsv] = useState('');
-  const [rows, setRows] = useState<ImportRow[]>([]);
-  const [skip, setSkip] = useState(false);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const invalid = rows.filter(row => row.error).length;
-  const duplicates = rows.filter(row => row.duplicate).length;
-  async function run(commit: boolean) {
-    setBusy(true); setError('');
-    if (!commit) { setRows([]); setSkip(false); }
-    try {
-      if (commit) {
-        const summary = await customerApi<{ imported: number; skipped: number }>('/import', 'POST', { csv, skipDuplicates: skip, confirm: true });
-        done(`Imported ${summary.imported} customers. Skipped ${summary.skipped} duplicates.`);
-      } else setRows(await customerApi<ImportRow[]>('/import/preview', 'POST', { csv }));
-    } catch (failure) { setError(message(failure)); }
-    finally { setBusy(false); }
-  }
-  return <Modal title="Import customers" close={close}>
-    <div className="crm-form">
-      <p>Use the template header names. Reference and a name or company are required.</p>
-      <a className="text-link" href="/api/customers/template">Download CSV template</a>
-      <Field label="Customer CSV"><input type="file" className="field" accept=".csv,text/csv" disabled={busy} onChange={async event => {
-        setRows([]); setSkip(false); setCsv(''); setError('');
-        const file = event.target.files?.[0];
-        if (!file) return;
-        if (file.size > 500000) { setError('CSV must be smaller than 500 KB.'); return; }
-        setBusy(true);
-        try { setCsv(await file.text()); } catch (failure) { setError(message(failure)); }
-        finally { setBusy(false); }
-      }} /></Field>
-      <button className="button" disabled={!csv || busy} onClick={() => void run(false)}>Preview import</button>
-      <Alert text={error} />
-      {rows.length > 0 && <>
-        <p role="status">{rows.length} rows · {invalid} invalid · {duplicates} duplicates</p>
-        <div className="preview-scroll"><Table label="Import preview" columns={['Row','Reference','Customer','Result']} rows={rows.map(row => ({ id: String(row.row), cells: [row.row,row.reference,row.name,row.error ?? (row.duplicate ? 'Duplicate' : 'Ready')] }))} /></div>
-        {duplicates > 0 && <label><input type="checkbox" checked={skip} onChange={event => setSkip(event.target.checked)} /> Skip duplicate rows and preserve existing records</label>}
-        <button className="button primary" disabled={busy || Boolean(invalid) || (duplicates > 0 && !skip)} onClick={() => void run(true)}>Confirm import</button>
-      </>}
-    </div>
-  </Modal>;
-}
-
+const importLabels: Record<ImportField, string> = {
+  reference: 'Existing customer reference', firstName: 'First name', lastName: 'Last name',
+  fullName: 'Full name', email: 'Email', phone: 'Phone', company: 'Company', jobTitle: 'Job title',
+  website: 'Website', type: 'Customer type', location: 'Location', source: 'Acquisition source',
+  lifecycle: 'Lifecycle stage', tags: 'Tags', preferredChannel: 'Preferred channel',
+  emailConsent: 'Email marketing consent', smsConsent: 'SMS consent', phoneConsent: 'Phone consent',
+  postalConsent: 'Postal consent', preferences: 'Customer preferences', notes: 'Notes',
+};
 export function Customers({ refresh }: Props) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<CustomerList | null>(null);
@@ -166,7 +119,10 @@ export function Customers({ refresh }: Props) {
       </div>}
     </Card>}
     {modal === 'add' && <CustomerForm close={() => setModal(null)} done={() => updated('Customer added.')} />}
-    {modal === 'import' && <Importer close={() => setModal(null)} done={updated} />}
+    {modal === 'import' && <CsvImporter resource="customers" fields={importFields} labels={importLabels}
+      mapped={mapping => mapping.some(field => field && ['firstName','lastName','fullName','company'].includes(field))}
+      mappingHelp="Map a customer name or company. Use email consent only for explicit opt-ins. Missing consent stays unknown."
+      close={() => setModal(null)} done={text => { setNotice(text); setRequest(value => value + 1); refresh(); }} />}
   </>;
 }
 
@@ -175,6 +131,30 @@ type History = 'notes' | 'transactions' | 'interactions';
 function RecordHistory({ kind, id, offerings, currency, close, done }: { kind: History; id: string; offerings: WorkspaceView['offerings']; currency: string; close: () => void; done: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [offeringId, setOfferingId] = useState('');
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
+  const [amountEdited, setAmountEdited] = useState(false);
+  const [quantity, setQuantity] = useState('1');
+  const [selectedCurrency, setCurrency] = useState(currency);
+  function chooseOffering(id: string) {
+    setOfferingId(id);
+    const offering = offerings.find(item => item.id === id);
+    if (!offering) return;
+    setDescription(offering.name);
+    setAmountEdited(false);
+    setCurrency(offering.currency);
+    const digits = currencyDigits(offering.currency);
+    setAmount(offering.price === null ? '' : (offering.price * (Number(quantity) || 1) / 10 ** digits).toFixed(digits));
+  }
+  function changeQuantity(value: string) {
+    setQuantity(value);
+    const offering = offerings.find(item => item.id === offeringId);
+    if (!amountEdited && offering?.price != null && selectedCurrency === offering.currency) {
+      const digits = currencyDigits(offering.currency);
+      setAmount(value ? (offering.price * Number(value) / 10 ** digits).toFixed(digits) : '');
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -196,12 +176,12 @@ function RecordHistory({ kind, id, offerings, currency, close, done }: { kind: H
   return <Modal title={kind === 'notes' ? 'Add note' : kind === 'transactions' ? 'Record transaction' : 'Record interaction'} close={close}>
     <form className="crm-form" onSubmit={submit}>
       {kind !== 'notes' && <Field label="Date"><input className="field" type="date" name="date" defaultValue={dateToday()} required /></Field>}
-      <Field label={kind === 'notes' ? 'Note' : 'Description'}><textarea className="field" name="description" required maxLength={4000} /></Field>
+      <Field label={kind === 'notes' ? 'Note' : 'Description'}><textarea className="field" name="description" value={description} onChange={event=>setDescription(event.target.value)} required maxLength={4000} /></Field>
       {kind === 'transactions' && <div className="form-grid">
-        <Field label="Offering"><select className="field" name="offering"><option value="">No offering</option>{offerings.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
-        <Field label="Quantity"><input className="field" type="number" name="quantity" min={1} max={100000} defaultValue={1} required /></Field>
-        <Field label="Total amount"><input className="field" name="amount" inputMode="decimal" required /></Field>
-        <Field label="Currency"><input className="field" name="currency" defaultValue={currency} required maxLength={3} /></Field>
+        <Field label="Offering"><select className="field" name="offering" value={offeringId} onChange={event=>chooseOffering(event.target.value)}><option value="">No offering</option>{offerings.map(item => <option key={item.id} value={item.id}>{item.name}{!item.available || (item.kind==='physical' && item.inventory===0) ? ' (historical / unavailable)' : ''}</option>)}</select></Field>
+        <Field label="Quantity"><input className="field" type="number" name="quantity" min={1} max={100000} value={quantity} onChange={event=>changeQuantity(event.target.value)} required /></Field>
+        <Field label="Total amount"><input className="field" name="amount" inputMode="decimal" value={amount} onChange={event=>{setAmountEdited(true);setAmount(event.target.value);}} required /></Field>
+        <Field label="Currency"><input className="field" name="currency" value={selectedCurrency} onChange={event=>setCurrency(event.target.value)} required maxLength={3} /></Field>
       </div>}
       {kind === 'interactions' && <Field label="Channel"><select className="field" name="channel">{options(interactionChannels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></Field>}
       {kind !== 'notes' && <Field label="Notes"><textarea className="field" name="notes" maxLength={4000} /></Field>}
@@ -247,7 +227,7 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
   for (const entry of data.transactions) spending.set(entry.currency, (spending.get(entry.currency) ?? 0) + entry.amount);
   const fields: [string, string][] = [
     ['Reference', customer.reference], ['Email', customer.email], ['Phone', customer.phone], ['Company', customer.company],
-    ['Job title', customer.jobTitle], ['Type', customer.type], ['Location', customer.location], ['Acquisition source', customer.source],
+    ['Job title', customer.jobTitle], ['Website', customer.website], ['Type', customer.type], ['Location', customer.location], ['Acquisition source', customer.source],
     ['Lifecycle stage', lifecycleLabels[(customer.lifecycle || 'unknown') as keyof typeof lifecycleLabels]], ['Tags', customer.tags],
     ['Created', customer.createdAt], ['Last modified', customer.updatedAt],
   ];

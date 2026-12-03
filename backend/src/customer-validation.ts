@@ -41,6 +41,16 @@ export function customerInput(value: unknown): CustomerInput {
   if (!result.firstName && !result.lastName && !result.company) invalid('Enter a name or company.');
   if (result.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.email)) invalid('Enter a valid email address.');
   result.email = result.email.toLowerCase();
+  if (result.website) {
+    const website = /^[a-z][a-z\d+.-]*:/i.test(result.website) ? result.website : 'https://' + result.website;
+    try {
+      const url = new URL(website);
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || url.username || url.password) invalid('Enter a valid website.');
+    } catch {
+      invalid('Enter a valid website.');
+    }
+    result.website = website;
+  }
   result.type = choice(result.type || 'individual', ['individual', 'business'], 'customer type');
   choice(result.lifecycle, ['', ...Object.keys(lifecycleLabels).filter(key => key !== 'unknown')], 'lifecycle');
   choice(result.preferredChannel, ['', ...channels], 'preferred channel');

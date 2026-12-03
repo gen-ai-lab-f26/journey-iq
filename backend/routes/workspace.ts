@@ -35,7 +35,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
         WHERE c.workspace_id = ? AND c.deleted_at IS NULL ORDER BY c.display_name, c.external_ref
       `).all(id) as WorkspaceView['customers'];
       if (includes('offerings')) view.offerings = database.prepare(`
-        SELECT id, code, name, kind, category, price_minor AS price, currency, available, inventory
+        SELECT id, code, name, kind, category, price_minor AS price, currency, CASE WHEN archived_at IS NULL AND discontinued=0 THEN available ELSE 0 END AS available, inventory
         FROM offerings WHERE workspace_id = ? ORDER BY name
       `).all(id) as WorkspaceView['offerings'];
       if (includes('segments', 'journeys')) view.segments = database.prepare('SELECT id, name FROM segments WHERE workspace_id = ? ORDER BY name').all(id) as WorkspaceView['segments'];

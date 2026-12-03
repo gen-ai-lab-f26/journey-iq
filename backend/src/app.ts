@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createHealthRouter } from '../routes/health.ts';
 import { createWorkspaceRouter } from '../routes/workspace.ts';
 import { createCustomersRouter } from '../routes/customers.ts';
+import { createOfferingsRouter } from '../routes/offerings.ts';
 import { ApiError, errorHandler } from './http.ts';
 
 export function createApp(database: DatabaseSync) {
@@ -17,6 +18,7 @@ export function createApp(database: DatabaseSync) {
   app.use('/api', createHealthRouter(database));
   app.use('/api', createWorkspaceRouter(database));
   app.use('/api', createCustomersRouter(database));
+  app.use('/api', createOfferingsRouter(database));
   app.use((_request, _response, next) => {
     next(new ApiError(404, 'NOT_FOUND', 'This endpoint does not exist.'));
   });

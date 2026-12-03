@@ -110,3 +110,14 @@
   .definition-row { display: contents; }
   .button:disabled { @apply cursor-not-allowed opacity-55; }
 }
+
+@layer components {
+  .import-steps { @apply grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .import-steps li { @apply flex items-center gap-2 rounded-lg border border-line px-2 py-2 text-xs text-muted; }
+  .import-steps li span { @apply font-semibold text-ink; }
+  .import-steps li[aria-current="step"] { @apply border-orange-deep/25 bg-orange-soft font-semibold text-orange-deep; }
+  .import-mapping { @apply max-h-75 overflow-y-auto divide-y divide-line rounded-lg border border-line; }
+  .import-column { @apply grid gap-2 px-3 py-2 sm:grid-cols-2 sm:items-center; }
+  .import-column strong, .import-column small { @apply block wrap-anywhere; }
+  .import-column small { @apply text-muted; }
+}

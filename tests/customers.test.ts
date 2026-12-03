@@ -89,7 +89,7 @@ test('CSV preview reports invalid and duplicate rows before atomic import', asyn
     assert.ok(badPreview.body.data[0].error);
     assert.equal((await app.request('/customers/import', 'POST', { csv: bad, confirm: true, skipDuplicates: false })).status, 400);
     assert.equal((await app.request('/customers')).body.data.total, 0);
-    assert.equal((await app.request('/customers/import/preview', 'POST', { csv: 'reference,firstName\n1,"broken' })).status, 400);
+    assert.match((await app.request('/customers/import/preview', 'POST', { csv: 'reference,firstName\n1,"broken' })).body.data[0].error, /Unclosed/);
     const csv = 'reference,firstName,email\nA,"Test, Person",a@example.test\na,Duplicate,d@example.test';
     const preview = await app.request('/customers/import/preview', 'POST', { csv });
     assert.equal(preview.body.data[1].duplicate, true);
@@ -99,5 +99,51 @@ test('CSV preview reports invalid and duplicate rows before atomic import', asyn
     const quoted = customerCsv([{ reference: '=1+1', firstName: 'First," Last' }]);
     assert.equal(parseCustomerCsv(quoted)[0].values?.reference, "'=1+1");
     assert.equal(parseCustomerCsv(quoted)[0].values?.firstName, 'First," Last');
+  } finally { await app.close(); }
+});
+
+test('flexible CSV maps cross-CRM headers, reviews errors, and imports without overwriting', async () => {
+  const app = await start(':memory:');
+  try {
+    const created = await app.request('/customers', 'POST', { reference: 'original', firstName: 'Original', email: 'existing@example.test' });
+    assert.equal(created.status, 201);
+    const csv = '\uFEFF  FIRST NAME ,Last Name,Account Name,E-mail,Website,Zoho Owner,Extra Column\r\n'
+      + 'Ada,Example,"Example, Inc.",ada@example.test,example.test,Record Owner,ignored\r\n'
+      + 'Dup,Person,Other,existing@example.test,,,\r\n'
+      + 'Other,Dup,Other,ada@example.test,,,\r\n'
+      + ',,,nameless@example.test,,,\r\n'
+      + 'Too,Few\r\n'
+      + 'Bad"Quote,Case,,,,,\r\n'
+      + 'Second,Valid,Spreadsheets,second@example.test,,,\r\n';
+    const inspect = (await app.request('/customers/import/columns', 'POST', { csv })).body.data;
+    assert.equal(inspect.total, 7);
+    assert.deepEqual(inspect.suggested, ['firstName','lastName','company','email','website',null,null]);
+    assert.equal(inspect.columns[2].examples[0], 'Example, Inc.');
+    const mapping = inspect.suggested;
+    const invalidMapping = [...mapping]; invalidMapping[6] = 'firstName';
+    assert.equal((await app.request('/customers/import/preview', 'POST', { csv, mapping: invalidMapping })).status, 400);
+    const preview = (await app.request('/customers/import/preview', 'POST', { csv, mapping })).body.data;
+    assert.deepEqual([preview.total, preview.valid, preview.invalid, preview.duplicates, preview.missing, preview.unmapped], [7,2,3,2,1,2]);
+    assert.equal((await app.request('/customers/import', 'POST', { csv, mapping, confirm: true, skipDuplicates: true })).status, 400);
+    assert.equal((await app.request('/customers/import', 'POST', { csv, mapping, confirm: true, skipDuplicates: false, skipInvalid: true })).status, 409);
+    const imported = await app.request('/customers/import', 'POST', { csv, mapping, confirm: true, skipDuplicates: true, skipInvalid: true });
+    assert.deepEqual(imported.body.data, { imported: 2, skipped: 5, duplicates: 2, invalid: 3, failed: 0 });
+    const directory = (await app.request('/customers')).body.data;
+    const ada = directory.records.find((record: { email: string }) => record.email === 'ada@example.test');
+    assert.equal(ada.company, 'Example, Inc.');
+    assert.equal(ada.website, 'https://example.test');
+    assert.match(ada.reference, /^[0-9a-f-]{36}$/);
+    assert.equal(ada.emailConsent, 'unknown');
+    assert.equal(directory.records.find((record: { email: string }) => record.email === 'existing@example.test').name, 'Original');
+    assert.equal((await app.request('/workspace/overview')).body.data.lifecycle[0].count, 3);
+
+    const custom = 'Client,Subscriber,Comment\nFull Name,yes,"line 1\nline 2"';
+    const customMapping = ['fullName','emailConsent','notes'];
+    const manual = await app.request('/customers/import', 'POST', { csv: custom, mapping: customMapping, confirm: true, skipDuplicates: false });
+    assert.equal(manual.status, 201);
+    const fullName = (await app.request('/customers?search=Full')).body.data.records[0];
+    assert.deepEqual([fullName.firstName, fullName.lastName, fullName.emailConsent, fullName.notes], ['Full','Name','granted','line 1\nline 2']);
+    const template = customerCsv([{ reference: 'template-1', firstName: 'Template', email: 'template@example.test' }]);
+    assert.equal((await app.request('/customers/import', 'POST', { csv: template, confirm: true, skipDuplicates: false })).status, 201);
   } finally { await app.close(); }
 });
