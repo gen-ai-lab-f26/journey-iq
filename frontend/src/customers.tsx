@@ -4,6 +4,7 @@ import { channels, consentValues, csvFields, interactionChannels, importFields, 
 import { lifecycleLabels, type WorkspaceView } from '../../shared/workspace.ts';
 import { currencyDigits } from '../../shared/offerings.ts';
 import { customerApi, message } from './customer-api.ts';
+import { ProfileSegmentation } from './segments.tsx';
 import { CsvImporter } from './csv-importer.tsx';
 import { Alert, Modal, Badge, Card, Empty, Field, Heading, Loading, Table, money } from './ui.tsx';
 
@@ -45,6 +46,7 @@ function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; cl
           <Field key={key} label={labels[key]!}><input className="field" required={key === 'reference'} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} value={data[key]} onChange={event => update(key)(event.target.value)} /></Field>)}
         <Select label="Customer type" value={data.type} set={update('type')} options={options(['individual','business'])} />
         <Select label="Lifecycle stage" value={data.lifecycle} set={update('lifecycle')} options={[[ '', 'Unassigned'], ...stageOptions.filter(([key]) => key !== 'unknown')]} />
+        <Select label="Lead or prospect status" value={data.leadStatus} set={update('leadStatus')} options={[[ '', 'Unspecified'], ...options(['lead','prospect'])]} />
         <Select label="Preferred channel" value={data.preferredChannel} set={update('preferredChannel')} options={[[ '', 'Unspecified'], ...options(channels)]} />
         {channels.map(channel => <Select key={channel} label={`${channel.toUpperCase()} consent`} value={data[`${channel}Consent`] || 'unknown'} set={update(`${channel}Consent`)} options={options(consentValues)} />)}
       </div>
@@ -58,7 +60,7 @@ const importLabels: Record<ImportField, string> = {
   reference: 'Existing customer reference', firstName: 'First name', lastName: 'Last name',
   fullName: 'Full name', email: 'Email', phone: 'Phone', company: 'Company', jobTitle: 'Job title',
   website: 'Website', type: 'Customer type', location: 'Location', source: 'Acquisition source',
-  lifecycle: 'Lifecycle stage', tags: 'Tags', preferredChannel: 'Preferred channel',
+  lifecycle: 'Lifecycle stage', leadStatus: 'Lead or prospect status', tags: 'Tags', preferredChannel: 'Preferred channel',
   emailConsent: 'Email marketing consent', smsConsent: 'SMS consent', phoneConsent: 'Phone consent',
   postalConsent: 'Postal consent', preferences: 'Customer preferences', notes: 'Notes',
 };
@@ -228,7 +230,7 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
   const fields: [string, string][] = [
     ['Reference', customer.reference], ['Email', customer.email], ['Phone', customer.phone], ['Company', customer.company],
     ['Job title', customer.jobTitle], ['Website', customer.website], ['Type', customer.type], ['Location', customer.location], ['Acquisition source', customer.source],
-    ['Lifecycle stage', lifecycleLabels[(customer.lifecycle || 'unknown') as keyof typeof lifecycleLabels]], ['Tags', customer.tags],
+    ['Manual lifecycle stage', lifecycleLabels[(customer.lifecycle || 'unknown') as keyof typeof lifecycleLabels]], ['Lead status', customer.leadStatus], ['Tags', customer.tags],
     ['Created', customer.createdAt], ['Last modified', customer.updatedAt],
   ];
   return <>
@@ -255,6 +257,7 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
         <div className="actions"><button className="button" onClick={() => setModal('notes')}>Add note</button></div>
       </Card>
     </div>
+    <ProfileSegmentation key={customer.id} customerId={customer.id} revision={request}/>
     <Card title="Transaction history">
       {data.transactions.length ? <Table label="Transactions" columns={['Date','Description','Offering','Quantity','Total','Notes']} rows={data.transactions.map(item => ({
         id: item.id, cells: [item.date.slice(0,10),item.description,item.offering ?? '—',item.quantity,money(item.amount,item.currency),item.notes || '—'],

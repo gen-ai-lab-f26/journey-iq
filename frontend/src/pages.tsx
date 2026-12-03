@@ -1,25 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { lifecycleLabels, type WorkspaceView } from '../../shared/workspace.ts';
+import { useSearchParams } from 'react-router';
+import { type WorkspaceView } from '../../shared/workspace.ts';
+import { SegmentationSettingsForm } from './segments.tsx';
 import { Badge, Card, Empty, Field, Heading, Table } from './ui.tsx';
 
-export function Segments({ data }: { data: WorkspaceView }) {
-  return <><Heading title="Segments" detail="Explore audiences by recorded lifecycle stage." /><div className="dashboard-grid">
-    <Card title="Lifecycle categories" detail="Membership reflects the stage saved on each record.">
-      <ul className="simple-list">{Object.entries(lifecycleLabels).map(([key, label]) => <li key={key}><Link className="text-link" to={`/customers?lifecycle=${key}`}>{label}</Link><Badge>{data.lifecycle.find(item => item.stage === key)?.count ?? 0} customers</Badge></li>)}</ul>
-    </Card>
-    <div className="stack"><Card title="Saved segments">{data.segments.length ? <ul className="simple-list">{data.segments.map(segment => <li key={segment.id}>{segment.name}</li>)}</ul> : <Empty title="No saved segments" detail="Defined audiences will appear here." />}</Card>
-    <Card title="Custom segmentation"><Empty title="Rule builder under development" detail="Custom filters and calculated memberships will be available in a later stage." /></Card></div>
-  </div></>;
-}
-
 export function JourneyBuilder({ data }: { data: WorkspaceView }) {
-  const [audience, setAudience] = useState('customer');
+  const [params] = useSearchParams();
+  const selected = params.get('segment') ?? '';
+  const [audience, setAudience] = useState(selected ? 'segment' : 'customer');
   return <><Heading title="AI Journey Builder" detail="Plan an audience, engagement objective, and review process." actions={<Badge>Planning preview</Badge>} />
     <div className="workflow-grid"><Card title="Journey setup" detail="Selections are local to this preview. Journey generation is under development.">
       <div className="form-grid">
         <Field label="Audience type"><select className="field" value={audience} onChange={event => setAudience(event.target.value)}><option value="customer">Individual customer</option><option value="segment">Saved segment</option></select></Field>
-        <Field label={audience === 'customer' ? 'Customer' : 'Segment'}><select key={audience} className="field" defaultValue=""><option value="">Select an audience</option>{(audience === 'customer' ? data.customers : data.segments).map(item => <option key={item.id} value={item.id}>{item.name ?? item.id}</option>)}</select></Field>
+        <Field label={audience === 'customer' ? 'Customer' : 'Segment'}><select key={audience} className="field" defaultValue={audience==='segment' ? selected : ''}><option value="">Select an audience</option>{(audience === 'customer' ? data.customers : data.segments).map(item => <option key={item.id} value={item.id}>{item.name ?? item.id}</option>)}</select></Field>
         <Field label="Campaign objective"><select className="field">{['Onboarding', 'Retention', 'Re-engagement', 'Cross-selling', 'Upselling', 'Lead conversion'].map(value => <option key={value}>{value}</option>)}</select></Field>
         <Field label="Communication channel"><select className="field"><option>Email</option></select></Field>
         <Field label="Duration in days"><input className="field" type="number" min={1} max={30} defaultValue={14} /></Field>
@@ -43,11 +36,11 @@ export function Campaigns({ data }: { data: WorkspaceView }) {
   </div></>;
 }
 
-export function Settings({ data }: { data: WorkspaceView }) {
-  return <><Heading title="Settings" detail="View company, brand, and workspace preferences." actions={<Badge>Read only</Badge>} /><div className="dashboard-grid">
+export function Settings({ data, refresh }: { data: WorkspaceView; refresh:()=>void }) {
+  return <><Heading title="Settings" detail="Configure segmentation and review workspace preferences." /><div className="dashboard-grid">
     <Card title="Company information"><dl className="definition"><dt>Company name</dt><dd>{data.workspace?.name ?? '—'}</dd><dt>Industry</dt><dd>{data.workspace?.industry ?? '—'}</dd></dl></Card>
     <Card title="Business preferences"><dl className="definition"><dt>Currency</dt><dd>{data.workspace?.currency ?? '—'}</dd><dt>Timezone</dt><dd>{data.workspace?.timezone ?? '—'}</dd></dl></Card>
     <Card title="Brand settings"><dl className="definition"><dt>Brand tone</dt><dd>{data.workspace?.tone ?? '—'}</dd></dl></Card>
-    <Card title="Segmentation and communication"><Empty title="Policy controls under development" detail="Lifecycle thresholds, channel preferences, and frequency limits will be configurable here." /></Card>
+    <SegmentationSettingsForm refresh={refresh}/>
   </div></>;
 }

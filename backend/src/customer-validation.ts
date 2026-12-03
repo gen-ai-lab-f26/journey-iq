@@ -53,6 +53,7 @@ export function customerInput(value: unknown): CustomerInput {
   }
   result.type = choice(result.type || 'individual', ['individual', 'business'], 'customer type');
   choice(result.lifecycle, ['', ...Object.keys(lifecycleLabels).filter(key => key !== 'unknown')], 'lifecycle');
+  result.leadStatus = choice(result.leadStatus.toLowerCase(), ['', 'lead', 'prospect'], 'lead status');
   choice(result.preferredChannel, ['', ...channels], 'preferred channel');
   for (const key of ['emailConsent', 'smsConsent', 'phoneConsent', 'postalConsent'] as const) {
     result[key] = choice(result[key] || 'unknown', consentValues, key);

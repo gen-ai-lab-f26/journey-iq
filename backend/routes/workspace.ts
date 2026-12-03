@@ -2,6 +2,8 @@ import { Router } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ApiResponse } from '../../shared/api.ts';
 import { workspaceSections, type WorkspaceView } from '../../shared/workspace.ts';
+import { listSegments, segmentationSnapshot } from '../src/segmentation.ts';
+import type { Behavior, CalculatedLifecycle } from '../../shared/segments.ts';
 import { ApiError, validateEmptyRequest } from '../src/http.ts';
 
 export function createWorkspaceRouter(database: DatabaseSync) {
@@ -21,7 +23,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
     `).get() as (NonNullable<WorkspaceView['workspace']> & { id: string }) | undefined;
     const view: WorkspaceView = {
       workspace: null, customers: [], offerings: [], segments: [], campaigns: [],
-      activity: [], growth: [], revenue: [], journeys: 0, lifecycle: [],
+      activity: [], growth: [], revenue: [], journeys: 0, lifecycle: [], behaviors: {},
     };
     if (workspace) {
       const { id, ...summary } = workspace;
@@ -38,7 +40,14 @@ export function createWorkspaceRouter(database: DatabaseSync) {
         SELECT id, code, name, kind, category, price_minor AS price, currency, CASE WHEN archived_at IS NULL AND discontinued=0 THEN available ELSE 0 END AS available, inventory
         FROM offerings WHERE workspace_id = ? ORDER BY name
       `).all(id) as WorkspaceView['offerings'];
-      if (includes('segments', 'journeys')) view.segments = database.prepare('SELECT id, name FROM segments WHERE workspace_id = ? ORDER BY name').all(id) as WorkspaceView['segments'];
+      if (metrics || includes('segments', 'journeys')) {
+        const summary = listSegments(segmentationSnapshot(database,id));
+        view.lifecycle = summary.filter(segment=>segment.kind==='lifecycle')
+          .map(segment=>({stage:segment.id.slice(10) as CalculatedLifecycle,count:segment.count}));
+        view.behaviors = Object.fromEntries(summary.filter(segment=>segment.kind==='behavioral')
+          .map(segment=>[segment.id.slice(9) as Behavior,segment.count]));
+        if (includes('segments','journeys')) view.segments = summary.map(({id,name})=>({id,name}));
+      }
       if (includes('campaigns', 'analytics')) view.campaigns = database.prepare(`
         SELECT c.id, c.name, CASE WHEN c.archived_at IS NOT NULL THEN 'archived'
           ELSE coalesce((SELECT r.status FROM campaign_revisions r
@@ -49,10 +58,6 @@ export function createWorkspaceRouter(database: DatabaseSync) {
         SELECT id, replace(event_type, '_', ' ') AS label, occurred_at AS time
         FROM activity_history WHERE workspace_id = ? ORDER BY occurred_at DESC, id LIMIT 5
       `).all(id) as WorkspaceView['activity'];
-      if (metrics || section === 'segments') view.lifecycle = database.prepare(`
-        SELECT coalesce(lifecycle, 'unknown') AS stage, count(*) AS count
-        FROM customers WHERE workspace_id = ? AND deleted_at IS NULL GROUP BY stage
-      `).all(id) as WorkspaceView['lifecycle'];
       if (metrics) view.growth = database.prepare(`
         SELECT strftime('%Y-%m', created_at) AS month, count(*) AS customers
         FROM customers WHERE workspace_id = ? AND deleted_at IS NULL AND date(created_at) IS NOT NULL

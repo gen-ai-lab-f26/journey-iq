@@ -135,7 +135,7 @@ test('flexible CSV maps cross-CRM headers, reviews errors, and imports without o
     assert.match(ada.reference, /^[0-9a-f-]{36}$/);
     assert.equal(ada.emailConsent, 'unknown');
     assert.equal(directory.records.find((record: { email: string }) => record.email === 'existing@example.test').name, 'Original');
-    assert.equal((await app.request('/workspace/overview')).body.data.lifecycle[0].count, 3);
+    assert.equal((await app.request('/workspace/overview')).body.data.lifecycle.reduce((sum: number, row: {count:number})=>sum+row.count,0), 3);
 
     const custom = 'Client,Subscriber,Comment\nFull Name,yes,"line 1\nline 2"';
     const customMapping = ['fullName','emailConsent','notes'];

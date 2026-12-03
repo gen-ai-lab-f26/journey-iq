@@ -3,7 +3,7 @@ export const consentValues = ['unknown', 'granted', 'denied'] as const;
 export const interactionChannels = ['email', 'sms', 'phone', 'postal', 'meeting', 'support', 'other'] as const;
 export const csvFields = [
   'reference', 'firstName', 'lastName', 'email', 'phone', 'company', 'jobTitle', 'website', 'type', 'location',
-  'source', 'lifecycle', 'tags', 'preferredChannel', 'emailConsent', 'smsConsent', 'phoneConsent', 'postalConsent', 'preferences', 'notes',
+  'source', 'lifecycle', 'leadStatus', 'tags', 'preferredChannel', 'emailConsent', 'smsConsent', 'phoneConsent', 'postalConsent', 'preferences', 'notes',
 ] as const;
 export type CustomerInput = Record<typeof csvFields[number], string>;
 export type CustomerRecord = CustomerInput & { id: string; createdAt: string; updatedAt: string; name: string };

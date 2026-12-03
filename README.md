@@ -12,7 +12,7 @@
 
 JourneyIQ helps marketing and CRM managers, sales professionals, customer success teams, and business owners turn customer information into engagement strategies. The planned catalog supports physical and digital products, services, and subscriptions.
 
-**Current state:** Stage 4 Products & Services catalog and customer management. The Customers directory supports creation, editing, confirmed deletion, search, filters, sorting, pagination, and CSV import and export. Profiles show consent, notes, recorded transactions, interactions, and activity. The Overview reads customer activity and totals recorded revenue separately by currency.
+**Current state:** Stage 5 customer segmentation, Products & Services, and customer management. The Customers directory supports creation, editing, confirmed deletion, search, filters, sorting, pagination, and CSV import and export. Profiles show consent, notes, recorded transactions, interactions, and activity. The Overview reads customer activity and totals recorded revenue separately by currency.
 
 Use **Import CSV** to upload a UTF-8 CSV file of up to 500 KB and 1,000 records. Review the suggested column mappings, map or skip unfamiliar columns, preview issues, and confirm. The JourneyIQ template is optional. A name or company is required. JourneyIQ generates references when missing and leaves missing marketing consent unknown. Existing references or emails and repeated identities within a file are flagged. Correct them in the source or explicitly skip affected rows. Imports preserve existing records and commit atomically. Export includes all matching customer records, regardless of pagination, and escapes spreadsheet formulas. Treat downloaded exports as private data.
 
@@ -22,7 +22,22 @@ Transactions use the recorded line total and a three-letter currency code. Custo
 
 Selecting an offering in a customer transaction prefills its description, currency, and catalog price. The recorded amount can be edited independently. Archiving leaves linked history intact and archived offerings remain selectable for historical entries. The server-side eligibility evaluation uses stored status, inventory, customer type, repeat settings, and recorded purchases. It reports exclusions and follows explicitly linked, eligible complementary and upgrade offerings. Untracked inventory and incomplete purchase history are identified in the results.
 
-The Journey Builder remains a planning preview. AI generation, advanced segmentation, live delivery, and campaign automation are planned. The local application is intended for a single workspace.
+### Customer segmentation
+
+**Segments** offers calculated lifecycle and overlapping behavioral groups, plus editable custom AND/OR rules, live membership preview, explanations, and CSV export. Open a segment to review consent by channel or select it in the Journey Builder planning preview. Settings persists business thresholds. Profiles retain their manual lifecycle label alongside the calculated stage.
+
+Lifecycle evaluation uses the workspace-local reference day and completed purchase records. It applies these rules in order:
+
+1. With no recorded completed purchases, an explicit lead or prospect status or an exact lead/prospect tag qualifies as **Prospect**. Other records are **Unclassified**. The record creation date provides context without establishing a purchase.
+2. A last purchase at least 120 days ago is **Inactive**. A last purchase at least 60 days ago is **At risk**. Both boundaries are inclusive.
+3. A single completed purchase within 30 days is **New**. At least three completed purchases and a last purchase within 59 days is **Loyal**. Other last purchases within 59 days are **Active**.
+4. If custom rules leave a gap between active and at-risk thresholds, recent engagement can qualify a customer as **Active** within that gap. The starting engagement rule requires two recorded interactions in 30 days. Otherwise the stage is **Unclassified**. Purchases lacking usable dates cannot establish recency.
+
+Behavioral segments overlap. Defaults include high value at 50,000 minor units in the workspace currency, frequent purchasing at three completed purchases in 90 days, and recorded subscription purchases. Granted consent on any channel places the customer in the consented group. Check the specific channel before outreach. B2B and B2C use the recorded customer type. The reference day is the first day counted in frequency and engagement windows. Transaction totals from different currencies remain separate.
+
+Custom definitions are evaluated from current recorded data on request. Missing dates, unknown consent, and unrecorded spending can be matched with **Is unknown**. An absent purchase record cannot establish inactivity or an active subscription. Rule-based opportunities are suggestions for review.
+
+The server-side journey context service combines segment and eligibility data with workspace settings. Individual context excludes names, contact information, and free-text notes. Segment context uses aggregate history and lists offerings eligible for every member. The Journey Builder remains a planning preview. AI generation, live delivery, and campaign automation are planned. The local application is intended for a single workspace.
 
 The first prototype will support one workflow in one workspace. The course pilot will involve one reachable marketing professional whose identity and organization are pending confirmation. See [the product brief](INTENT.md) and [application specification](APP_SPEC.md).
 

@@ -121,3 +121,8 @@
   .import-column strong, .import-column small { @apply block wrap-anywhere; }
   .import-column small { @apply text-muted; }
 }
+
+@layer components {
+  .crm-rule legend { @apply px-1 text-xs font-semibold; }
+  .crm-rule .form-grid { @apply mt-1; }
+}

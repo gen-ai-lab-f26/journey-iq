@@ -13,7 +13,8 @@ import './styles.css';
 
 const Customers = lazy(() => import('./customers.tsx').then(module => ({ default: module.Customers })));
 const CustomerProfile = lazy(() => import('./customers.tsx').then(module => ({ default: module.CustomerProfile })));
-const Segments = lazy(() => import('./pages.tsx').then(module => ({ default: module.Segments })));
+const Segments = lazy(() => import('./segments.tsx').then(module => ({ default: module.Segments })));
+const SegmentProfile = lazy(() => import('./segments.tsx').then(module => ({ default: module.SegmentProfile })));
 const JourneyBuilder = lazy(() => import('./pages.tsx').then(module => ({ default: module.JourneyBuilder })));
 const Campaigns = lazy(() => import('./pages.tsx').then(module => ({ default: module.Campaigns })));
 const Catalog = lazy(() => import('./catalog.tsx').then(module => ({ default: module.Catalog })));
@@ -45,10 +46,11 @@ function App() {
   const { pathname } = useLocation();
   const isCustomerList = pathname === '/customers';
   const isCatalog = pathname === '/offerings' || pathname.startsWith('/offerings/');
+  const isSegment = pathname === '/segments' || pathname.startsWith('/segments/');
   const isProfile = pathname.startsWith('/customers/');
-  const section = isProfile ? 'offerings' : isCatalog ? 'settings' : sections[pathname] ?? 'settings';
+  const section = isProfile ? 'offerings' : (isCatalog || isSegment) ? 'settings' : sections[pathname] ?? 'settings';
   const data = loaded?.section === section ? loaded.data : null;
-  const context = pages.find(page => page.path === pathname)?.title ?? (isProfile ? 'Customer profile' : isCatalog ? 'Offering profile' : 'Page unavailable');
+  const context = pages.find(page => page.path === pathname)?.title ?? (isProfile ? 'Customer profile' : isCatalog ? 'Offering profile' : isSegment ? 'Segment details' : 'Page unavailable');
 
   const refresh = () => setAttempt(value => value + 1);
 
@@ -94,7 +96,11 @@ function App() {
         <div className="workspace-label"><span>{loaded?.data.workspace?.name ?? 'Local workspace'}</span>{loaded?.data.workspace?.fictional === 1 && <Badge tone="orange">Fictional sample data</Badge>}</div>
       </header>
       <main className="content" id="main-content">
-        {isCatalog ? <Suspense fallback={<Loading />}><Routes>
+        {isSegment ? <Suspense fallback={<Loading />}><Routes>
+          <Route path="/segments" element={<Segments />} />
+          <Route path="/segments/:segmentId" element={<SegmentProfile key={pathname} />} />
+          <Route path="*" element={<Heading title="Page unavailable" detail="Choose an existing segment." />} />
+        </Routes></Suspense> : isCatalog ? <Suspense fallback={<Loading />}><Routes>
           <Route path="/offerings" element={<Catalog />} />
           <Route path="/offerings/:offeringId" element={<OfferingProfile key={pathname} />} />
           <Route path="*" element={<Heading title="Page unavailable" detail="Choose an offering from the catalog." />} />
@@ -102,11 +108,10 @@ function App() {
           !data ? <Loading /> : <Suspense fallback={<Loading />}><Routes>
             <Route path="/" element={<Overview data={data} connected={connected} />} />
             <Route path="/customers/:customerId" element={<CustomerProfile key={pathname} workspace={data} refresh={refresh} />} />
-            <Route path="/segments" element={<Segments data={data} />} />
             <Route path="/journeys" element={<JourneyBuilder data={data} />} />
             <Route path="/campaigns" element={<Campaigns data={data} />} />
             <Route path="/analytics" element={<Analytics data={data} />} />
-            <Route path="/settings" element={<Settings data={data} />} />
+            <Route path="/settings" element={<Settings data={data} refresh={refresh} />} />
             <Route path="*" element={<Heading title="Page unavailable" detail="Choose a workspace page from the navigation." actions={<Link to="/" className="button">Back to Overview</Link>} />} />
           </Routes></Suspense>}
       </main>

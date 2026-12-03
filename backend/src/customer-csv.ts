@@ -83,7 +83,7 @@ const aliases: Partial<Record<ImportField, string[]>> = {
   website: ['web site', 'website url', 'company website', 'url'],
   location: ['city', 'mailing city', 'billing city', 'address', 'region'],
   type: ['customer type', 'contact type', 'account type'],
-  lifecycle: ['lifecycle stage', 'customer stage'],
+  lifecycle: ['lifecycle stage', 'customer stage'], leadStatus: ['lead status', 'prospect status'],
   source: ['lead source', 'acquisition source', 'original source', 'contact source'],
   tags: ['tag', 'labels'], notes: ['description', 'comments'],
   preferences: ['customer preferences', 'contact preferences'],

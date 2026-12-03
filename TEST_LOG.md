@@ -171,3 +171,20 @@ The first hydrated staging retry completed `git add .`. A follow-up whitespace c
 A fresh Chrome session opened Overview, Customers, Products & Services, and both CSV dialogs at the normal preview URL with zero console errors or warnings. Frontend, health, customer, and offering endpoints returned HTTP 200. End-to-end write and import checks passed in the automated suite using isolated fictional data. A new isolated Chrome write-workflow retry hit a partial source read during server startup.
 
 The local database passed integrity and foreign-key checks again. Across the audit window, customer and transaction counts matched and the offering count increased, so a byte-for-byte match was not observed across that window. The recovery used read-only SQLite checks on the existing database. Workflow tests wrote only to isolated databases. No history rewrite or push was performed.
+
+## 15. Stage 5 segmentation verification
+
+Executed December 3, 2026 in the original JourneyIQ checkout. Tests and browser writes used fictional records.
+
+- TypeScript, all 11 automated tests, and the production build passed. Fixed-date cases verified all seven lifecycle stages, inclusive inactivity and purchase windows, overlapping behaviors, currency-specific spending, unknown consent, rules validation, custom AND/OR preview and saved memberships, recalculation after transaction and settings changes, restart persistence, and catalog eligibility in the server-side journey context.
+- Headless Chrome verified the Segments directory, custom builder preview, saved detail page, customer profile, Settings, and Overview at 1280px and 1440px with no page overflow. Selecting a segment prefilled the Journey Builder, and saving new thresholds changed the calculated lifecycle while keeping the manual label. Chrome reported no console errors or warnings.
+- Initial checks hit short reads from offloaded source and dependency files. Restoring the locked dependencies exposed a TypeScript choice-value narrowing error. The validator now compares each allowed choice explicitly. TypeScript, tests, and the build passed on retest.
+- Git confirmed that the actual environment file, local SQLite database, and private customer upload directories remain ignored and outside the index.
+
+The normal port 5173 startup attempts were blocked by recurring macOS partial reads. Express read a truncated `app.ts` on the first attempt. The second attempt stopped at a partial read of migration 004 during preflight. No third recovery was attempted. The existing database passed read-only integrity and foreign-key checks and retained the same record counts. Migration 005 ran successfully on the isolated test databases. Applying it to the existing workspace remains pending.
+
+The approved recovery using a temporary source snapshot outside the sync folder stopped on an incomplete read of `shared/customers.ts`. A targeted download and second snapshot attempt hit the same short read. Neither attempt reached API startup or wrote to the existing workspace. A read-only SQLite check still passed and migration 005 remained unapplied.
+
+### Local preview recovery
+
+After revealing the project folder in Finder, both previously affected files returned their complete expected byte counts. Finder accessibility automation was disabled, so no permanent Keep Downloaded setting was applied. A verified temporary source copy outside the sync folder built successfully and now serves the normal port 5173 preview with the original SQLite file in place. The Segments page, segmentation API, settings API, and health check returned HTTP 200. Migration 005 applied to the existing database. Integrity, foreign keys, and baseline record counts matched the pre-migration check.

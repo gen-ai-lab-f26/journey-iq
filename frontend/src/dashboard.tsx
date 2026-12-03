@@ -1,7 +1,8 @@
 import { Activity, ArrowUpRight, Boxes, CircleDollarSign, Route, ShieldAlert, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { lazy, Suspense } from 'react';
-import { lifecycleLabels, type WorkspaceView } from '../../shared/workspace.ts';
+import { type WorkspaceView } from '../../shared/workspace.ts';
+import { calculatedLabels } from '../../shared/segments.ts';
 import { Badge, Card, Empty, Heading, money } from './ui.tsx';
 
 function customerCount(data: WorkspaceView) {
@@ -11,7 +12,7 @@ function customerCount(data: WorkspaceView) {
 export function LifecycleDistribution({ data }: { data: WorkspaceView }) {
   const total = customerCount(data);
   if (!total) return <Empty title="No lifecycle data" detail="Lifecycle distribution appears when customer records are available." />;
-  return <ul className="distribution">{Object.entries(lifecycleLabels).map(([key, label]) => {
+  return <ul className="distribution">{Object.entries(calculatedLabels).map(([key, label]) => {
     const count = data.lifecycle.find(item => item.stage === key)?.count ?? 0;
     return <li key={key}><span>{label}</span><progress max={total} value={count} aria-label={label} /><strong>{count}</strong></li>;
   })}</ul>;
@@ -30,10 +31,14 @@ function Revenue({ data }: { data: WorkspaceView }) {
 
 export function Overview({ data, connected }: { data: WorkspaceView; connected: boolean | null }) {
   const atRisk = data.lifecycle.find(item => item.stage === 'at-risk')?.count ?? 0;
+  const inactive = data.lifecycle.find(item => item.stage === 'inactive')?.count ?? 0;
+  const highValue = data.behaviors['high-value'] ?? 0;
   const metrics = [
     { label: 'Total customers', value: customerCount(data), icon: Users },
     { label: 'Recorded revenue', value: <Revenue data={data} />, icon: CircleDollarSign },
     { label: 'At-risk customers', value: atRisk, icon: ShieldAlert },
+    { label: 'Inactive customers', value: inactive, icon: Users },
+    { label: 'High-value customers', value: highValue, icon: CircleDollarSign },
     { label: 'Saved journeys', value: data.journeys, icon: Route },
   ];
   return <>
@@ -41,12 +46,16 @@ export function Overview({ data, connected }: { data: WorkspaceView; connected: 
     <div className="metrics">{metrics.map(({ label, value, icon: Icon }) => <section className="card metric" key={label}><span className="metric-icon"><Icon size={18} aria-hidden="true" /></span><h2>{label}</h2><div className="metric-value">{value}</div></section>)}</div>
     <div className="dashboard-grid">
       <Card title="Customer growth" detail="Customer records added by month"><GrowthChart data={data} /></Card>
-      <Card title="Lifecycle distribution" detail="Current customers by recorded stage"><LifecycleDistribution data={data} /></Card>
+      <Card title="Lifecycle distribution" detail="Calculated lifecycle stages"><LifecycleDistribution data={data} /></Card>
       <Card title="Recent activity">{data.activity.length ? <ul className="activity-list">{data.activity.map(event => <li key={event.id}><Activity size={16} aria-hidden="true" /><span>{event.label}</span><time>{event.time}</time></li>)}</ul> :
         <Empty title="No activity recorded" detail="Workspace activity will appear here when it is recorded." />}</Card>
-      <Card title="JourneyIQ Intelligence">{atRisk > 0
-        ? <div className="insight"><ShieldAlert size={20} aria-hidden="true" /><div><strong>{atRisk} at-risk {atRisk === 1 ? 'customer' : 'customers'}</strong><p>Based on the lifecycle stage saved in customer records.</p><Link to="/customers?lifecycle=at-risk" className="text-link">Review at-risk customers <ArrowUpRight size={14} /></Link></div></div>
-        : <Empty title="No lifecycle alerts" detail="This panel flags customers with a recorded at-risk stage." />}</Card>
+      <Card title="JourneyIQ Intelligence" detail="Rule-based engagement opportunities">
+        {atRisk || inactive || highValue ? <ul className="simple-list">
+          {atRisk > 0 && <li><Link className="text-link" to="/segments/lifecycle-at-risk">Review {atRisk} at-risk customers <ArrowUpRight size={14}/></Link></li>}
+          {inactive > 0 && <li><Link className="text-link" to="/segments/lifecycle-inactive">Review {inactive} inactive customers <ArrowUpRight size={14}/></Link></li>}
+          {highValue > 0 && <li><Link className="text-link" to="/segments/behavior-high-value">Review {highValue} high-value customers <ArrowUpRight size={14}/></Link></li>}
+        </ul> : <Empty title="No lifecycle alerts" detail="Opportunities appear when customers meet the configured rules."/>}
+      </Card>
     </div>
     <Card title="Quick actions"><div className="actions"><Link className="button" to="/customers"><Users size={16} /> Browse customers</Link><Link className="button" to="/offerings"><Boxes size={16} /> View catalog</Link><Link className="button" to="/journeys"><Route size={16} /> Open Journey Builder</Link></div></Card>
   </>;

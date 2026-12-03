@@ -198,7 +198,7 @@ export function createCustomersRouter(db: DatabaseSync) {
       findCustomer(db, workspace, request.params.id);
       db.prepare(`UPDATE customers SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,
         display_name=NULL,first_name=NULL,last_name=NULL,company=NULL,job_title=NULL,website=NULL,location=NULL,
-        acquisition_source=NULL,preferred_channel=NULL,notes=NULL,tags_json='[]' WHERE workspace_id=? AND id=?`).run(workspace, request.params.id);
+        acquisition_source=NULL,lead_status=NULL,preferred_channel=NULL,notes=NULL,tags_json='[]' WHERE workspace_id=? AND id=?`).run(workspace, request.params.id);
       for (const table of ['customer_contacts','customer_preferences','marketing_consents','customer_notes']) {
         db.prepare(`DELETE FROM ${table} WHERE workspace_id=? AND customer_id=?`).run(workspace, request.params.id);
       }

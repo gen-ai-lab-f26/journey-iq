@@ -1,3 +1,5 @@
+import type { Behavior, CalculatedLifecycle } from './segments.ts';
+
 export const lifecycleLabels = {
   new: 'New', active: 'Active', loyal: 'Loyal', 'at-risk': 'At risk',
   inactive: 'Inactive', 'high-value': 'High value', unknown: 'Unassigned',
@@ -24,5 +26,6 @@ export type WorkspaceView = {
   growth: { month: string; customers: number }[];
   revenue: { currency: string; minor: number }[];
   journeys: number;
-  lifecycle: { stage: Lifecycle; count: number }[];
+  lifecycle: { stage: CalculatedLifecycle; count: number }[];
+  behaviors: Partial<Record<Behavior, number>>;
 };
