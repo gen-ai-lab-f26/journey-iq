@@ -2,7 +2,7 @@
 
 > **One line:** An AI-powered CRM and customer journey intelligence platform for businesses across industries and sizes.
 
-- **Team:** Manaat Gautam and Jiya Desai
+- **Team:** Mannat Gautam and Jiya Desai
 - **Product Page:** `https://gen-ai-lab-f26.github.io/journey-iq/`
 - **Live app or demo:** [Pending]
 
