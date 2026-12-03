@@ -288,4 +288,8 @@ export function customerSegmentation(snapshot: SegmentationSnapshot, id: string)
   if (!selected) throw new ApiError(404,'CUSTOMER_NOT_FOUND','Customer record was not found.');
   const custom = snapshot.custom.flatMap(row=>{
     const definition=storedDefinition(row);
-    const match=definition && customMembers({...snapshot,customers:[select
+    const match=definition && customMembers({...snapshot,customers:[selected]},definition)[0];
+    return match?[{id:'custom-'+row.id,name:row.name,reasons:match.reasons}]:[];
+  });
+  return {asOf:snapshot.asOf,...selected.result,custom};
+}
