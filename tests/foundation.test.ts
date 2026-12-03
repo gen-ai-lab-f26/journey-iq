@@ -25,7 +25,7 @@ test('migrations and fictional records persist across a database reopen', async 
     try {
       assert.equal(reopened.prepare('SELECT count(*) AS total FROM customers').get()?.total, 4);
       assert.equal(reopened.prepare('SELECT count(DISTINCT kind) AS total FROM offerings').get()?.total, 4);
-      assert.equal(reopened.prepare('SELECT count(*) AS total FROM schema_migrations').get()?.total, 1);
+      assert.equal(reopened.prepare('SELECT count(*) AS total FROM schema_migrations').get()?.total, 2);
       assert.deepEqual(reopened.prepare('PRAGMA foreign_key_check').all(), []);
       assert.throws(() => reopened.exec("INSERT INTO customer_preferences(workspace_id, customer_id, preference, value) VALUES ('fictional-demo','missing','channel','email')"), /FOREIGN KEY/);
       assert.throws(() => reopened.exec("UPDATE offerings SET inventory = -1"), /CHECK/);
@@ -54,7 +54,7 @@ test('API exposes live health, validates requests, and returns consistent errors
     const invalid = await fetch(`${origin}/api/health?unexpected=1`);
     assert.equal(invalid.status, 400);
     assert.equal((await invalid.json()).error.code, 'INVALID_REQUEST');
-    const missing = await fetch(`${origin}/api/customers`);
+    const missing = await fetch(`${origin}/api/unknown`);
     assert.equal(missing.status, 404);
     assert.equal((await missing.json()).error.code, 'NOT_FOUND');
     database.close();
@@ -80,3 +80,5 @@ test('API port settings reject invalid values', () => {
     assert.throws(() => parseApiPort(value), /API_PORT/);
   }
 });
+
+t

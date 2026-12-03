@@ -1,0 +1,75 @@
+import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import type { ApiResponse } from '../../shared/api.ts';
+import { workspaceSections, type WorkspaceView } from '../../shared/workspace.ts';
+import { ApiError, validateEmptyRequest } from '../src/http.ts';
+
+export function createWorkspaceRouter(database: DatabaseSync) {
+  const router = Router();
+  router.get(['/workspace', '/workspace/:section'], validateEmptyRequest, (request, response) => {
+    const section = request.params.section;
+    if (section && !workspaceSections.some(value => value === section)) {
+      throw new ApiError(404, 'NOT_FOUND', 'This workspace section does not exist.');
+    }
+    const includes = (...sections: string[]) => !section || sections.includes(section);
+    const metrics = includes('overview', 'analytics');
+    const workspace = database.prepare(`
+      SELECT w.id, w.name, w.is_fictional AS fictional, coalesce(s.currency, 'USD') AS currency,
+             coalesce(s.timezone, 'UTC') AS timezone, s.industry, s.brand_tone AS tone
+      FROM workspaces w LEFT JOIN workspace_settings s ON s.workspace_id = w.id
+      ORDER BY w.is_fictional, w.created_at, w.id LIMIT 1
+    `).get() as (NonNullable<WorkspaceView['workspace']> & { id: string }) | undefined;
+    const view: WorkspaceView = {
+      workspace: null, customers: [], offerings: [], segments: [], campaigns: [],
+      activity: [], growth: [], revenue: [], journeys: 0, lifecycle: [],
+    };
+    if (workspace) {
+      const { id, ...summary } = workspace;
+      view.workspace = summary;
+      if (includes('journeys')) view.customers = database.prepare(`
+        SELECT c.id, c.external_ref AS reference, c.display_name AS name, c.company,
+               coalesce(c.lifecycle, 'unknown') AS lifecycle, c.created_at AS createdAt,
+               coalesce(m.status, 'unknown') AS emailConsent
+        FROM customers c LEFT JOIN marketing_consents m
+          ON m.workspace_id = c.workspace_id AND m.customer_id = c.id AND m.channel = 'email'
+        WHERE c.workspace_id = ? AND c.deleted_at IS NULL ORDER BY c.display_name, c.external_ref
+      `).all(id) as WorkspaceView['customers'];
+      if (includes('offerings')) view.offerings = database.prepare(`
+        SELECT id, code, name, kind, category, price_minor AS price, currency, available, inventory
+        FROM offerings WHERE workspace_id = ? ORDER BY name
+      `).all(id) as WorkspaceView['offerings'];
+      if (includes('segments', 'journeys')) view.segments = database.prepare('SELECT id, name FROM segments WHERE workspace_id = ? ORDER BY name').all(id) as WorkspaceView['segments'];
+      if (includes('campaigns', 'analytics')) view.campaigns = database.prepare(`
+        SELECT c.id, c.name, CASE WHEN c.archived_at IS NOT NULL THEN 'archived'
+          ELSE coalesce((SELECT r.status FROM campaign_revisions r
+            WHERE r.workspace_id = c.workspace_id AND r.campaign_id = c.id ORDER BY r.revision DESC LIMIT 1), 'draft') END AS status
+        FROM campaigns c WHERE c.workspace_id = ? ORDER BY c.created_at DESC, c.id
+      `).all(id) as WorkspaceView['campaigns'];
+      if (includes('overview')) view.activity = database.prepare(`
+        SELECT id, replace(event_type, '_', ' ') AS label, occurred_at AS time
+        FROM activity_history WHERE workspace_id = ? ORDER BY occurred_at DESC, id LIMIT 5
+      `).all(id) as WorkspaceView['activity'];
+      if (metrics || section === 'segments') view.lifecycle = database.prepare(`
+        SELECT coalesce(lifecycle, 'unknown') AS stage, count(*) AS count
+        FROM customers WHERE workspace_id = ? AND deleted_at IS NULL GROUP BY stage
+      `).all(id) as WorkspaceView['lifecycle'];
+      if (metrics) view.growth = database.prepare(`
+        SELECT strftime('%Y-%m', created_at) AS month, count(*) AS customers
+        FROM customers WHERE workspace_id = ? AND deleted_at IS NULL AND date(created_at) IS NOT NULL
+        GROUP BY month ORDER BY month
+      `).all(id) as WorkspaceView['growth'];
+      if (metrics) view.revenue = database.prepare(`
+        SELECT currency, sum(amount_minor) AS minor FROM (
+          SELECT p.currency, i.amount_minor FROM purchases p JOIN purchase_items i
+            ON p.workspace_id = i.workspace_id AND p.id = i.purchase_id
+          WHERE p.workspace_id = ? AND p.status = 'completed'
+          UNION ALL SELECT currency, amount_minor FROM customer_transactions WHERE workspace_id = ?
+        ) GROUP BY currency ORDER BY currency
+      `).all(id, id) as WorkspaceView['revenue'];
+      if (includes('overview')) view.journeys = Number(database.prepare('SELECT count(*) AS total FROM journeys WHERE workspace_id = ?').get(id)?.total);
+    }
+    const body: ApiResponse<WorkspaceView> = { ok: true, data: view };
+    response.json(body);
+  });
+  return router;
+}

@@ -84,3 +84,46 @@ Initial checkout runs stalled and one reinstall hit a package-read error. A clea
 ### Development startup retest
 
 On December 2, 2026, dependency and project files in the original checkout were marked dataless by macOS. The stalled run eventually served Vite HTML while Express still had no listener. I stopped that JourneyIQ run, reinstalled the locked dependencies in place, and requested local downloads for the offloaded source and database files. The original `npm run dev` command then started Vite on port 5173 and Express on port 3001. Direct Express and Vite-proxied health requests both reported a connected database. Headless Chrome loaded `http://127.0.0.1:5173/` and displayed “API and database connected.” The project is still in a sync-managed directory, so offloading can recur.
+
+## 9. Stage 2 CRM interface verification
+
+Executed December 2, 2026 in the original JourneyIQ checkout.
+
+| Check | Observed result |
+| --- | --- |
+| TypeScript | `npm run typecheck` passed. |
+| Automated tests | Four passed, including the existing SQLite and API tests and a new workspace-revenue and data-isolation test using fictional records. |
+| Production build | `npm run build` passed. Vite warned that the main JavaScript chunk exceeded 500 kB before gzip. |
+| Development startup | Vite reported port 5173 ready. Express subsequently reported port 3001 listening after local file hydration. The automated HTTP tests verified the health and workspace endpoints against SQLite. |
+| Chrome routes, 1280px and 1440px, sidebar, and console | Unverified. The approved browser attempts could not reach the API while Express was starting. The follow-up Chrome command was declined. |
+| Git whitespace | `git diff --check` could not run while macOS had offloaded Git metadata. A direct whitespace check covered the Stage 2 files. |
+
+### Approved Chrome retest
+
+Express was restarted in the original checkout. The Vite proxy and direct Express health endpoint returned a connected SQLite database. Chrome reached Overview in the second attempt, but the connection indicator did not stabilize before the timeout and the final DOM was empty. Route coverage, the sidebar interactions, both viewport checks, and overall console status remain unverified. Two attempts to start a separate preview failed when esbuild read an empty `tsconfig.json` during recurring file offloading.
+
+### Static production build Chrome verification
+
+On December 2, 2026, headless Chrome loaded the existing production build directly from the original checkout through a temporary static server that forwarded API requests to the running Express server. All nine routes rendered at 1280px and 1440px without page-level horizontal overflow. Sidebar navigation, collapse and expand, and the customer actions dialog passed at both widths. Overview displayed a connected API and SQLite database. Chrome reported zero console errors or warnings. The local workspace did not have customer records, so the profile route was verified in its unavailable state and populated customer search and charts were outside this browser run. The four automated tests previously verified the fictional workspace data. Port 4173 was used for the temporary verification server only.
+
+## 10. Stage 3 customer management verification
+
+Executed December 2, 2026 from the original checkout. Tests and Chrome used isolated fictional SQLite data.
+
+| Check | Observed result |
+| --- | --- |
+| TypeScript, automated tests, production build | Passed. All six tests passed. Confirmed the built HTML referenced an application bundle. Vite retained its bundle-size warning. |
+| Customer operations and validation | API tests passed for creation, editing, confirmation-required removal, search and filters, duplicate rejection, denied/granted/unknown consent, invalid dates, negative amounts, and a malformed sort value. |
+| CSV | Passed preview, invalid row and quote rejection, explicit duplicate skipping, atomic import, and spreadsheet formula escaping checks. |
+| Persistence and totals | A reopened API and database retained customer edits, notes, interactions, consent, and transactions. Dashboard revenue matched recorded amounts by currency. |
+| Existing schema migration | Upgraded a fictional Stage 1 database with four customers and two purchases preserved, two migration versions recorded, and no foreign-key violations. |
+| Chrome at 1280px and 1440px | Customer directory, search, populated profile, delete cancellation, and no horizontal overflow passed at both widths. Creation, notes, transactions, refresh, confirmed deletion, and dashboard updates passed. No console errors or warnings. |
+| Git | `git diff --check` passed before this log entry. Environment, database, and upload paths were ignored. |
+
+macOS file offloading initially caused partial source reads, including a build that omitted the app bundle. After restoring the local files, the retest built and loaded the app bundle successfully. The Chrome harness also needed a variable rename before the successful run.
+
+The normal port 5173 development session remained unstable after restarting the existing processes and retrying Express without watch mode. The latter retry read a partial `workspace.ts` and exited. The successful Chrome verification used the production files and isolated API session from the same checkout. No fictional test records were written to the normal workspace.
+
+### Stage 3 development URL recovery
+
+After checking full reads of the local source and configuration files, Express was started directly from the original checkout. The existing Vite server on port 5173 returned the frontend and successfully proxied both the Stage 3 customer list and the SQLite health check. Express watch mode was disabled for this recovery. The standard development scripts were preserved.

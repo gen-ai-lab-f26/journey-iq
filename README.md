@@ -12,11 +12,13 @@
 
 JourneyIQ helps marketing and CRM managers, sales professionals, customer success teams, and business owners turn customer information into engagement strategies. The planned catalog supports physical and digital products, services, and subscriptions.
 
-**Current state:** Stage 1 technical foundation. Local navigation, API health, and SQLite setup are available. The CRM capabilities below are planned.
+**Current state:** Stage 3 customer management. The Customers directory supports creation, editing, confirmed deletion, search, filters, sorting, pagination, and CSV import and export. Profiles show consent, notes, recorded transactions, interactions, and activity. The Overview reads customer activity and totals recorded revenue separately by currency.
 
-- **Overview, Customers, and Segments** cover workspace progress, persistent customer profiles and histories, CSV import and export, manual entry, and explainable rule-based audiences.
-- **AI Journey Builder and Campaigns** cover editable timelines for customers or segments, deterministic validation, human review, and approved export.
-- **Products & Services, Analytics, and Settings** cover the business catalog, recorded customer and transaction metrics, and configurable brand and business rules.
+Use **Import CSV** to download supported headers and preview up to 1,000 records. A reference and a name or company are required. Existing references or emails and repeated identities within a file are flagged. Correct invalid rows before confirming and choose whether to skip duplicates. Import preserves existing records. Export includes all matching customer records, regardless of pagination, and escapes spreadsheet formulas. Treat downloaded exports as private data.
+
+Transactions use the recorded line total and a three-letter currency code. Customer deletion removes the record from active views and clears contact, consent, preference, and note data. Transaction and interaction history remain for recordkeeping. The deleted reference remains reserved.
+
+The Journey Builder remains a planning preview. AI generation, advanced segmentation, live delivery, campaign automation, and catalog editing are planned. The local application is intended for a single workspace.
 
 The first prototype will support one workflow in one workspace. The course pilot will involve one reachable marketing professional whose identity and organization are pending confirmation. See [the product brief](INTENT.md) and [application specification](APP_SPEC.md).
 
@@ -89,10 +91,10 @@ npm run typecheck  # Check all TypeScript
 npm run build      # Produce frontend/dist
 ```
 
-Open http://127.0.0.1:5173. Overview checks Express at `/api/health` through the Vite proxy. Express defaults to port 3001 and applies migrations on startup. For overrides, copy `.env.example` to `.env` and set `API_PORT` or `DB_PATH`. Defaults work with no environment file. Stage 1 uses no API key.
+Open http://127.0.0.1:5173. Overview checks Express at `/api/health` through the Vite proxy. Express defaults to port 3001 and applies migrations on startup. For overrides, copy `.env.example` to `.env` and set `API_PORT` or `DB_PATH`. Defaults work with no environment file. The current interface uses no API key.
 
-- `frontend/` contains React routes and Tailwind design tokens. Lucide provides icons and Recharts is installed for future analytics.
-- `backend/` contains the Express app, health route, configuration, and error handling.
+- `frontend/` contains React routes and Tailwind design tokens. Lucide provides icons and Recharts displays recorded customer growth.
+- `backend/` contains the Express app, health, workspace, and customer routes, configuration, and error handling.
 - `database/` contains tracked SQL migrations and optional fictional fixtures. Local SQLite defaults to `private-data/journeyiq.sqlite`. Keep private customer files in an ignored directory.
 - `shared/` contains common API types and validation. `tests/` contains local automated checks.
 

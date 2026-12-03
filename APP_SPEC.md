@@ -37,48 +37,4 @@ The first vertical slice supports one workspace, email plans, CSV customer impor
 
 | Entity | Core fields |
 | --- | --- |
-| Workspace and policies | ID, company details, currency, IANA timezone, brand profile, channels, rule thresholds, frequency limits, policy revision |
-| Customer | Workspace ID, unique external ref, contact and company fields, acquisition source, tags, lifecycle, preferences, notes, created/updated timestamps, deletion state |
-| Channel consent | Customer ID, channel, granted/revoked/unknown status, effective date, provenance |
-| Offering | Workspace ID, unique code, type, name, description, category, price in minor units, currency, stock, availability, repeat eligibility, revision |
-| Order and order line | Customer ID, external order ref, completion date, state, offering ID, quantity, recorded amount and currency |
-| Interaction | Customer ID, channel, kind, timestamp, source, optional campaign ID |
-| Segment and rule | Workspace ID, name, rule predicates, threshold references, version |
-| Campaign and revision | Workspace ID, objective, customer or segment target, status, current revision, structured steps, audience and source versions, validation results, reviewer and timestamp |
-| Export and activity event | Workspace ID, campaign revision or entity reference, event type, actor, timestamp, minimal metadata |
-
-Scope all queries to the workspace. Customer removal excludes active targeting and removes private profile fields according to the pilot data policy. Preserve necessary campaign metadata without retaining copied profile fields. Use optimistic revision checks to prevent parallel edits and export races. Base revenue and average order value on completed recorded orders and keep currencies separate unless a conversion policy is added. Define purchase frequency as completed orders per purchasing customer within the selected period and growth from recorded customer creation dates.
-
-## Deterministic validation and security
-
-- Resolve offerings by stable ID, validate availability and known inventory, and block nonrepeatable offers for customers who already purchased them. For segment steps, validate each intended recipient against both consent and purchase rules. Require audience revision or offer removal when a rule fails.
-- Resolve audience and factual insight references from stored data. Reject unknown fields, invented IDs, unsupported structured claims, and unavailable channels. Render personalization from allowlisted verified facts. Require review for free-text assertions and suitability.
-- Require explicit channel consent. Count recorded outreach and proposed audience steps against the configured per-customer frequency window. Planned exports do not count as actual sends. Explain incomplete outreach history and block when required inputs are missing.
-- Validate output shape, allowed channels, timing order and duration, step count, offer references, and source/policy versions on the server. Use one to three email steps within a 30-day maximum as first-slice defaults. Revalidate saved edits, approval, and every export. Reject stale or unapproved revisions.
-- Keep API keys in environment variables and provider calls server-side. Exclude direct identifiers, contact details, raw notes, and unnecessary PII from provider inputs and logs. Treat imported and generated content as untrusted, render it as text, and give the provider no write, approval, export, or send capabilities. Timeouts and malformed responses leave persisted records intact.
-
-## Design system
-
-| Token | Value |
-| --- | --- |
-| Primary orange | `#F97316` |
-| Deep orange | `#C2410C` |
-| Soft orange | `#FFF1E7` |
-| White | `#FFFFFF` |
-| Main background | `#F8F9FB` |
-| Primary text | `#202124` |
-| Secondary text | `#6B7280` |
-| Borders | `#E5E7EB` |
-
-Use Inter, Lucide icons, white cards, subtle borders, restrained shadows, and consistent spacing. Use a persistent, collapsible white sidebar with orange active states, a charcoal Journey wordmark, and orange IQ. At 1280px and 1440px, verify navigation, timeline editing, and table controls without page-level horizontal overflow. Use readable typography, visible focus, contrast-tested text and controls, and meaningful empty, loading, and error states. Use cards only where grouping helps. Avoid excessive gradients, oversized headings, misleading metrics, and controls without behavior.
-
-## Implementation roadmap
-
-| Stage | Scope | Exit check |
-| --- | --- | --- |
-| 1. Technical foundation | SQLite schema and migrations, fictional fixtures, Express health endpoint, React routes, and design tokens. | Servers start, frontend health reaches SQLite, and fictional records survive restart. |
-| 2. CRM entry and targeting | Customer and offering entry, customer CSV preview and atomic import, purchases, consent, settings, segments, and match explanations. | Invalid imports leave data intact. Fixed-clock fixtures verify segment boundaries, offering eligibility, and channel consent. |
-| 3. Journey validation and handoff | Generate a structured fixture timeline, edit and validate, review, approve, and export. | Direct draft export and stale approvals fail. Approved CSV matches the reviewed revision. |
-| 4. AI provider integration | Replace fixture provider in normal use, keep the test double, and handle timeouts and malformed responses. | Controlled tests show safe failures and prompt-injection text cannot bypass rules. Measure actual costs only after authorized runs. |
-| 5. Complete supporting views | Finish catalog import, customer management and histories, campaign duplication and archive, overview, analytics, and laptop UI checks. | Fixture metrics reconcile and each navigation destination has working controls and states. |
-| 6. Evaluation and demo | Matched baseline, at least five checks, two to three uncoached testers, real fix and retest, 50-user cost projection, and demo materials. | Evidence is reproducible and the readiness call is traceable to recorded results. |
+| Workspace and policies | ID, company de
