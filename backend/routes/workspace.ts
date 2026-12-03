@@ -8,7 +8,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
   const router = Router();
   router.get(['/workspace', '/workspace/:section'], validateEmptyRequest, (request, response) => {
     const section = request.params.section;
-    if (section && !workspaceSections.some(value => value === section)) {
+    if (section !== undefined && (typeof section !== 'string' || !workspaceSections.some(value => value === section))) {
       throw new ApiError(404, 'NOT_FOUND', 'This workspace section does not exist.');
     }
     const includes = (...sections: string[]) => !section || sections.includes(section);

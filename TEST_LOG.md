@@ -127,3 +127,13 @@ The normal port 5173 development session remained unstable after restarting the 
 ### Stage 3 development URL recovery
 
 After checking full reads of the local source and configuration files, Express was started directly from the original checkout. The existing Vite server on port 5173 returned the frontend and successfully proxied both the Stage 3 customer list and the SQLite health check. Express watch mode was disabled for this recovery. The standard development scripts were preserved.
+
+## 11. Local load optimization
+
+The production entry JavaScript fell from 732.19 kB to 279.37 kB (219.23 to 89.39 kB gzip). Customer and other route code loads on demand, and the growth chart loads only when customer growth data is present. The build includes six Inter font files instead of 36. The workspace overview endpoint returns aggregate data without individual records.
+
+TypeScript, all six automated tests, and the production build passed in the original checkout. The stale Vite development process timed out on source and proxied requests. The restarted local URL serves the optimized production build through Vite preview, with the existing Express and SQLite backend.
+
+On three local headless Chrome navigations with the browser cache disabled, Overview was ready in 119 ms each time. The empty-workspace overview request was 163 bytes and took about 6 ms in curl. Customers and Analytics navigation passed with no Chrome console errors or warnings. These timings describe the local preview after startup.
+
+A separate seeded Chrome run verified that the deferred growth chart renders, recorded revenue stays correct, and segment counts appear. It reported zero console errors or warnings. The first seeded attempt failed during another partial source read and passed after restoring the files.
