@@ -104,13 +104,13 @@ Use Node.js 24 or newer and npm from the repository root.
 npm ci             # Install locked dependencies
 npm run db:init    # Apply migrations to the local SQLite database
 npm run db:seed    # Optional, load a dedicated fictional workspace
-npm run dev        # Start Vite and Express together
+npm run dev        # Build and start the existing Team Workspace
 npm test           # Run automated foundation checks
 npm run typecheck  # Check all TypeScript
 npm run build      # Produce frontend/dist
 ```
 
-Open http://127.0.0.1:5173. Overview checks Express at `/api/health` through the Vite proxy. Express defaults to port 3001 and applies migrations on startup. For overrides, copy `.env.example` to `.env` and set `API_PORT` or `DB_PATH`. Defaults work with no environment file. The current interface uses no API key.
+Open http://127.0.0.1:5173 for the Team Workspace. For the explicit private development command, Vite proxies the API to loopback port 3001 by default. Set `API_PORT` or `DB_PATH` in a local `.env` only for that private workflow. Browser code uses no API key.
 
 - `frontend/` contains React routes and Tailwind design tokens. Lucide provides icons and Recharts displays recorded customer growth.
 - `backend/` contains the Express app, health, workspace, customer, and catalog routes, configuration, and error handling.
@@ -118,6 +118,46 @@ Open http://127.0.0.1:5173. Overview checks Express at `/api/health` through the
 - `shared/` contains common API types and validation. `tests/` contains local automated checks.
 
 The build is a static frontend artifact. A later deployment needs an SPA fallback and a same-origin route to Express for `/api`. The course Product Page in `docs/` is separate.
+
+## JourneyIQ Team Workspace
+
+Open `http://127.0.0.1:5173/` on the host Mac for the Team Workspace. Its persistent database is `shared-demo.sqlite` in the owner-only JourneyIQ Shared Demo directory. The team can also open [the current HTTPS address](https://skirts-from-barbara-are.trycloudflare.com/) and complete Cloudflare’s email PIN check using an allowlisted address. Both addresses serve the same workspace. JourneyIQ asks for no credentials and the address contains no access token. The old invitation links and sessions were revoked.
+
+Use `npm run dev:private` for the separate private development workspace. Its browser address is `http://127.0.0.1:5174/` and its database defaults to `private-data/journeyiq.sqlite`. That command runs the Vite development server and a separate loopback API. Keep the private database and its backups outside the team workspace.
+
+The approved migration copied 36 customers and six offerings, including linked contact information, preferences, and recorded consent. Original databases remain backed up outside the team workspace. Active seed customers were removed and seed offerings archived after checking for edits and dependencies. The two original sample purchases and their line items remain in the historical data and can contribute to recorded-revenue totals. Startup does not seed customers.
+
+From a complete source checkout, both `npm run dev` and `npm run demo:start` select the same existing team database. The first command builds the frontend before starting Express. On macOS the default directory is `~/Library/Application Support/JourneyIQ Shared Demo`. Use the same directory for any explicit override. A missing or invalid team database stops startup instead of falling back to the private database or seeding a replacement.
+
+```sh
+export JOURNEYIQ_DEMO_DIR="$HOME/Library/Application Support/JourneyIQ Shared Demo"
+npm run build && npm run demo:start
+```
+
+To update the team site, stop only Express, leave Cloudflare running, and run the commands above with the same data directory. Both listeners share the same SQLite connection. The separate tunnel origin accepts the protected connector’s configured origin host, which is stored in the owner-only configuration. Stale-edit protection and same-origin validation remain enabled. Gemini runs only on the protected team backend. Private CRM records stay outside provider requests.
+
+The active Quick Tunnel is email-restricted and requires no teammate software. Stop the cloudflared process to close remote access. Restarting that tunnel creates a different hostname. Before connecting any replacement, configure the explicit email allowlist and protected origin host, verify that anonymous requests to the root and API are challenged, and update the owner-only configured public origin. Cloudflare Access with a named tunnel can use a stable subdomain on a domain the team already controls. [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) · [Named tunnel setup](https://developers.cloudflare.com/tunnel/get-started/)
+
+## Gemini journey drafts
+
+The AI Journey Builder includes a fictional scenario preview. Both team members can generate and reopen Gemini drafts in the shared SQLite database. The current draft preview requires human review of claims, copy, offer, and timing. Campaign approval, timeline editing, and message delivery remain outside this stage.
+
+Set these values in the ignored server-side `.env`:
+
+- `GEMINI_API_KEY` is the key for the unbilled Google AI Studio project.
+- `GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`, the currently supported free-tier model.
+- `GEMINI_FREE_TIER_CONFIRMED=true` enables generation after you verify the project's billing tier in Google AI Studio. Keep the project on Free tier.
+- `GEMINI_MAX_OUTPUT_TOKENS` defaults to 1800 and accepts 700 to 2500.
+
+Run `npm run dev` from the original project directory to load its `.env`. For an offload-free source copy, point `JOURNEYIQ_ENV_FILE` at the absolute path of the original `.env` and run `npm run build && npm run demo:start`. Keep the same team database directory and leave Cloudflare running during Express updates. The standalone private workflow has no AI routes.
+
+The provider receives a bounded payload built from versioned fictional fixtures and validated choices. The scenario uses the segmentation and eligibility services and explicitly granted fixture consent. Actual customer and segment requests are rejected. Generation rejects malformed JSON, unsupported fields, unauthorized channels, invalid offerings, spacing and duration violations, and possible unauthorized commercial claims. These checks cannot establish the truth of all marketing copy. Drafts require human review and the provider has no send or approval tools.
+
+The two teammates share a quota of two attempts per minute and ten attempts per rolling day. A reused request ID returns its existing draft when available. Recent matching submissions are blocked, and provider failures require a manual retry. Quota, credential, timeout, and validation errors are reported separately. There is no mock fallback or paid-provider fallback. [Google Gemini API pricing and data handling](https://ai.google.dev/gemini-api/docs/pricing)
+
+- `npm run gemini:smoke` optionally sends one fictional generation to the locally running Team Workspace after Free-tier confirmation.
+- `npm run gemini:usage` reports token metadata, duration, status, and retries from the existing SQLite database. It makes no provider call and excludes mock results.
+- `npm run gemini:usage -- 0.25 1.50 0.025 RUNS_PER_USER HOSTING_USD` takes configurable commercial USD prices per million input, output, and cached input tokens, then the expected journeys per user per month and hosting cost. Replace the named arguments with numeric assumptions. Record ten representative successful generations with token metadata before using the estimate. The result separates AI, hosting, total, per-user, and per-journey costs. The numeric price example is Google's published standard Gemini 3.1 Flash-Lite text rate. [Published rates](https://ai.google.dev/gemini-api/docs/pricing)
 
 ## Course submission checklist
 

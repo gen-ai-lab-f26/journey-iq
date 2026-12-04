@@ -8,7 +8,7 @@ export const catalogFields = [
 export type CatalogField = typeof catalogFields[number];
 export type CatalogInput = Record<CatalogField, string>;
 export type CatalogRecord = CatalogInput & {
-  id: string; createdAt: string; updatedAt: string; priceMinor: number | null;
+  id: string; revision: number; sampleData: number; createdAt: string; updatedAt: string; priceMinor: number | null;
   purchasable: boolean;
 };
 export type CatalogList = {

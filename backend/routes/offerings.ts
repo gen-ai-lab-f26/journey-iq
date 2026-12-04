@@ -1,3 +1,4 @@
+import { checkEditRevision } from '../src/edit-revision.ts';
 import { json, Router, type Request, type Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { catalogFields, offeringKinds, offeringStatuses, type CatalogField } from '../../shared/offerings.ts';
@@ -161,14 +162,18 @@ export function createOfferingsRouter(db: DatabaseSync) {
   router.put('/offerings/:id',(request,response)=>{
     const id=request.params.id;
     const values=catalogInput(request.body);
-    send(response,atomic(db,()=>saveOffering(db,workspaceId(),values,id,true)));
+    send(response,atomic(db,()=>{
+      const workspace=workspaceId();
+      checkEditRevision(request.body,findOffering(db,workspace,id).revision,Boolean(response.locals.demo));
+      return saveOffering(db,workspace,values,id,true);
+    }));
   });
   router.post('/offerings/:id/archive',(request,response)=>{
     if(object(request.body).confirm!==true) invalid('Confirm archiving this offering.');
     const id=request.params.id;
     send(response,atomic(db,()=>{
       const workspace=workspaceId();
-      findOffering(db,workspace,id);
+      checkEditRevision(request.body,findOffering(db,workspace,id).revision,Boolean(response.locals.demo));
       db.prepare(`UPDATE offerings SET archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,revision=revision+1
         WHERE workspace_id=? AND id=? AND archived_at IS NULL`).run(workspace,id);
       return findOffering(db,workspace,id);

@@ -17,7 +17,7 @@ In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% 
 
 ## 4. Why use JourneyIQ alongside a plain AI chat?
 
-JourneyIQ is designed to retain customer and catalog records, apply repeatable segment rules, validate AI output against business data, and tie campaign exports to explicit approval. Compare both workflows on the same task and inputs.
+JourneyIQ retains customer and catalog records and applies repeatable segmentation rules. The Gemini draft preview uses fictional scenarios and validates structured output with deterministic rules. Real-audience generation and approval before export remain planned. Compare both workflows on the same task and inputs.
 
 ## 5. Where a person checks the AI
 
@@ -25,7 +25,7 @@ The marketer verifies audience, offer, claims, message, and timing, corrects iss
 
 ## 6. What it costs
 
-- **Per run:** [unmeasured]. Run ten representative generations and divide total provider charges by ten. Record model, retries, token usage, and any credit-based measurement.
+- **Per run:** [unmeasured]. Measure ten representative fictional Gemini drafts through SQLite usage metadata. Report Free-tier testing separately from a commercial estimate based on published token prices.
 - **Monthly at 50 users:** AI = 50 × [runs per user per month] × [measured cost per run]. Hosting = [app, database, storage, and any usage charges for the same workload]. **Combined total:** [pending measurements and hosting quote].
 
 ## 7. Your first 50 users

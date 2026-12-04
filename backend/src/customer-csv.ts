@@ -136,6 +136,6 @@ export function exportCsv<Field extends string>(fields: readonly Field[], rows: 
   return [fields.join(','), ...rows.map(row => fields.map(field => escape(row[field] ?? '')).join(','))].join('\r\n') + '\r\n';
 }
 
-export function customerCsv(rows: readonly Record<string, string>[]) {
+export function customerCsv(rows: readonly Partial<Record<typeof csvFields[number], string>>[]) {
   return exportCsv(csvFields, rows);
 }

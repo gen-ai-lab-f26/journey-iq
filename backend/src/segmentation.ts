@@ -15,13 +15,13 @@ export function workspaceDate(timezone: string, now = new Date()) {
 }
 
 export function readSegmentationSettings(db: DatabaseSync, workspace?: string): SegmentationSettings {
-  const row = workspace && db.prepare(`SELECT coalesce(w.currency,'USD') AS currency,coalesce(w.timezone,'UTC') AS timezone,s.rules_json
+  const row = workspace && db.prepare(`SELECT coalesce(w.currency,'USD') AS currency,coalesce(w.timezone,'UTC') AS timezone,s.rules_json,s.revision
     FROM workspaces a LEFT JOIN workspace_settings w ON w.workspace_id=a.id
     LEFT JOIN segmentation_settings s ON s.workspace_id=a.id WHERE a.id=?`).get(workspace);
   const timezone = String(row ? row.timezone : 'UTC');
   let normalizedTimezone = timezone;
   try { workspaceDate(timezone); } catch { normalizedTimezone = 'UTC'; }
-  return { currency: String(row ? row.currency : 'USD'), timezone: normalizedTimezone,
+  return { currency: String(row ? row.currency : 'USD'), timezone: normalizedTimezone, revision: Number(row ? row.revision ?? 1 : 1),
     rules: { ...defaultRules, ...(row && row.rules_json ? JSON.parse(String(row.rules_json)) : {}) } };
 }
 
@@ -52,7 +52,7 @@ type CustomerFacts = {
   subscription: boolean | null; consent: Record<string,Consent>;
 };
 type Classification = { stage: CalculatedLifecycle; reasons: string[]; behaviors: CustomerSegmentation['behaviors']; opportunities: string[] };
-type CustomRow = { id:string; name:string; description:string|null; rules:string };
+type CustomRow = { id:string; name:string; description:string|null; rules:string; revision:number };
 export type SegmentationSnapshot = { settings: SegmentationSettings; asOf: string;
   customers: { facts: CustomerFacts; result: Classification }[]; custom: CustomRow[] };
 
@@ -127,7 +127,7 @@ export function segmentationSnapshot(db: DatabaseSync, workspace?: string, date?
   const marketing = grouped(db.prepare(`SELECT customer_id AS customerId,channel,
     CASE status WHEN 'revoked' THEN 'denied' ELSE status END AS status
     FROM marketing_consents WHERE workspace_id=? AND date(effective_at)<=?`).all(workspace,asOf) as {customerId:string;channel:string;status:Consent}[]);
-  const custom = db.prepare(`SELECT id,name,description,rules_json AS rules FROM segments WHERE workspace_id=? AND deleted_at IS NULL ORDER BY name,id`).all(workspace) as CustomRow[];
+  const custom = db.prepare(`SELECT id,name,description,rules_json AS rules,revision FROM segments WHERE workspace_id=? AND deleted_at IS NULL ORDER BY name,id`).all(workspace) as CustomRow[];
   const customers = people.map(customer => {
     const rows = (purchases.get(customer.id) ?? []).filter(row => !row.date || row.date <= asOf);
     const touch = (interactions.get(customer.id) ?? []).filter(row => !row.date || row.date <= asOf);
@@ -270,7 +270,7 @@ export function listSegments(snapshot:SegmentationSnapshot):SegmentSummary[] {
     return {id:'custom-'+row.id,name:row.name,kind:'custom' as const,
       description:row.description ?? 'Custom segment',
       criteria:definition ? [`Match ${definition.mode==='and'?'all':'any'} conditions.`,...definition.conditions.map(conditionLabel)] : ['Legacy rules format cannot be evaluated.'],
-      objectives:[],count:definition?customMembers(snapshot,definition).length:0,definition};
+      objectives:[],count:definition?customMembers(snapshot,definition).length:0,definition,revision:row.revision};
   });
   return [...lifecycle,...behavioral,...custom];
 }

@@ -11,5 +11,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["frontend", "backend", "database", "shared", "tests", "vite.config.ts"]
+  "include": ["frontend", "backend", "database", "shared", "tests", "scripts", "vite.config.ts"]
 }

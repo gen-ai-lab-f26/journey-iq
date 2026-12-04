@@ -2,19 +2,30 @@
   "name": "journey-iq",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.0.0" },
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
-    "dev": "concurrently --kill-others --names api,web \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "node --watch --env-file-if-exists=.env backend/src/server.ts",
-    "dev:web": "vite",
+    "dev": "npm run build && npm run demo:start",
+    "dev:private": "concurrently --kill-others --names api,web \"npm run dev:private:api\" \"npm run dev:private:web\"",
+    "dev:private:api": "node --watch --env-file-if-exists=.env backend/src/server.ts",
+    "dev:private:web": "vite --port 5174",
     "db:init": "node --env-file-if-exists=.env database/cli.ts init",
     "db:seed": "node --env-file-if-exists=.env database/cli.ts seed",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "demo:init": "node scripts/init-demo.ts",
+    "demo:start": "node backend/src/demo-server.ts",
+    "demo:unify": "node scripts/unify-demo.ts",
+    "demo:links": "node scripts/create-team-links.ts",
+    "gemini:smoke": "node scripts/gemini-smoke.ts",
+    "gemini:usage": "node scripts/gemini-usage.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.5",
+    "@google/genai": "^3.7.0",
+    "ajv": "^8.20.0",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "lucide-react": "^0.468.0",

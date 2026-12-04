@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { type WorkspaceView } from '../../shared/workspace.ts';
+import { AiPreview } from './ai-preview.tsx';
 import { SegmentationSettingsForm } from './segments.tsx';
 import { Badge, Card, Empty, Field, Heading, Table } from './ui.tsx';
 
@@ -9,7 +10,7 @@ export function JourneyBuilder({ data }: { data: WorkspaceView }) {
   const selected = params.get('segment') ?? '';
   const [audience, setAudience] = useState(selected ? 'segment' : 'customer');
   return <><Heading title="AI Journey Builder" detail="Plan an audience, engagement objective, and review process." actions={<Badge>Planning preview</Badge>} />
-    <div className="workflow-grid"><Card title="Journey setup" detail="Selections are local to this preview. Journey generation is under development.">
+    <div className="workflow-grid"><Card title="Journey setup" detail="CRM audience selection is a planning preview. Generation below uses the fictional scenario.">
       <div className="form-grid">
         <Field label="Audience type"><select className="field" value={audience} onChange={event => setAudience(event.target.value)}><option value="customer">Individual customer</option><option value="segment">Saved segment</option></select></Field>
         <Field label={audience === 'customer' ? 'Customer' : 'Segment'}><select key={audience} className="field" defaultValue={audience==='segment' ? selected : ''}><option value="">Select an audience</option>{(audience === 'customer' ? data.customers : data.segments).map(item => <option key={item.id} value={item.id}>{item.name ?? item.id}</option>)}</select></Field>
@@ -19,6 +20,7 @@ export function JourneyBuilder({ data }: { data: WorkspaceView }) {
         <Field label="Brand tone"><input className="field" defaultValue={data.workspace?.tone ?? ''} placeholder="Choose a tone" /></Field>
       </div>
     </Card><div className="stack">
+      <AiPreview />
       <Card title="Journey timeline"><Empty title="No journey steps to review" detail="Generated actions, messages, and timing will appear here." /></Card>
       <Card title="Human review"><p className="card-detail">Review the audience, offer, message, and timing before approving a journey.</p><Badge>Review workflow under development</Badge></Card>
     </div></div>

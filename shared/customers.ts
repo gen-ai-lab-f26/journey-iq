@@ -6,7 +6,7 @@ export const csvFields = [
   'source', 'lifecycle', 'leadStatus', 'tags', 'preferredChannel', 'emailConsent', 'smsConsent', 'phoneConsent', 'postalConsent', 'preferences', 'notes',
 ] as const;
 export type CustomerInput = Record<typeof csvFields[number], string>;
-export type CustomerRecord = CustomerInput & { id: string; createdAt: string; updatedAt: string; name: string };
+export type CustomerRecord = CustomerInput & { id: string; revision: number; sampleData: number; createdAt: string; updatedAt: string; name: string };
 export type HistoryRow = { id: string; date: string; description: string; notes: string | null };
 export type CustomerProfileData = {
   customer: CustomerRecord;
@@ -26,4 +26,4 @@ export type ImportMapping = (ImportField | null)[];
 export type ImportColumn = { header: string; examples: string[] };
 export type ImportInspection<Field = ImportField> = { columns: ImportColumn[]; suggested: (Field | null)[]; total: number };
 export type ImportPreview = { rows: ImportRow[]; total: number; valid: number; invalid: number; duplicates: number; missing: number; unmapped: number };
-export type ImportSummary = { imported: number; skipped: number; duplicates: number; invalid: number; failed: number };
+export type ImportSummary = { imported: number; skipped: number; dup

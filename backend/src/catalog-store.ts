@@ -50,7 +50,7 @@ export function catalogInput(value: unknown) {
   return { input, priceMinor, inventory, interval, repeat, ai: booleanValue(input.ai, 'AI eligibility', true) };
 }
 
-const select = `SELECT o.id,o.code,o.name,o.kind,o.category,o.description,o.price_minor AS priceMinor,o.currency,
+const select = `SELECT o.id,o.revision,o.sample_data AS sampleData,o.code,o.name,o.kind,o.category,o.description,o.price_minor AS priceMinor,o.currency,
   o.billing_frequency AS billing,o.inventory,o.audience,o.target_type AS targetType,o.tags,o.interval_days AS interval,
   o.repeat_eligible AS repeatFlag,o.ai_eligible AS aiFlag,o.created_at AS createdAt,o.updated_at AS updatedAt,
   CASE WHEN o.archived_at IS NOT NULL THEN 'archived' WHEN o.discontinued=1 THEN 'discontinued'

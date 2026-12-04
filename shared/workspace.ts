@@ -17,15 +17,11 @@ export const workspaceSections = ['overview', 'analytics', 'settings', 'segments
 export type WorkspaceSection = typeof workspaceSections[number];
 
 export type WorkspaceView = {
-  workspace: { name: string; fictional: number; currency: string; timezone: string; industry: string | null; tone: string | null } | null;
+  workspace: { name: string; fictional: number; teamMode: number; currency: string; timezone: string; industry: string | null; tone: string | null } | null;
   customers: Customer[];
   offerings: Offering[];
   segments: { id: string; name: string }[];
   campaigns: { id: string; name: string; status: string }[];
   activity: { id: string; label: string; time: string }[];
   growth: { month: string; customers: number }[];
-  revenue: { currency: string; minor: number }[];
-  journeys: number;
-  lifecycle: { stage: CalculatedLifecycle; count: number }[];
-  behaviors: Partial<Record<Behavior, number>>;
-};
+  revenue: { currency: string; minor: 

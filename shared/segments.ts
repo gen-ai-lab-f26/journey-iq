@@ -14,7 +14,7 @@ export const defaultRules = {
   highValueMinor: 50000, frequencyDays: 90, frequencyPurchases: 3, engagementDays: 30, engagementCount: 2,
 };
 export type SegmentRules = typeof defaultRules;
-export type SegmentationSettings = { currency: string; timezone: string; rules: SegmentRules };
+export type SegmentationSettings = { currency: string; timezone: string; revision: number; rules: SegmentRules };
 
 export const conditionFields = {
   type: ['Customer type', 'choice'],
@@ -62,6 +62,7 @@ export type SegmentSummary = {
   objectives: string[];
   count: number;
   definition?: SegmentDefinition;
+  revision?: number;
 };
 export type SegmentMember = {
   id: string; name: string; reference: string; type: string; company: string | null;

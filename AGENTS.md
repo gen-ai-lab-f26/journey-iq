@@ -6,7 +6,7 @@ Your agent reads this file first. Keep it short and current.
 
 - **What this builds:** JourneyIQ is a planned CRM and AI customer journey platform for businesses across industries and sizes. See `APP_SPEC.md` for prototype scope.
 - **Who it's for:** see `INTENT.md`
-- **Stack:** React, Vite, Tailwind CSS, Express, TypeScript, and SQLite on Node.js. OpenRouter is planned.
+- **Stack:** React, Vite, Tailwind CSS, Express, TypeScript, and SQLite on Node.js. Gemini handles structured fictional journey drafts.
 - **Product Page:** `docs/index.md`, plain Markdown that GitHub Pages turns into the team's public page. Fill it only with facts from `INTENT.md` and `TEST_LOG.md`, and leave a [bracket] where the team has no answer yet.
 
 ## Commands

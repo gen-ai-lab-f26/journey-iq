@@ -93,7 +93,8 @@ function App() {
     </aside>
     <div className="workspace">
       <header className="topbar"><div className="context"><span>Workspace</span><ChevronRight size={14} aria-hidden="true" /><strong>{context}</strong></div>
-        <div className="workspace-label"><span>{loaded?.data.workspace?.name ?? 'Local workspace'}</span>{loaded?.data.workspace?.fictional === 1 && <Badge tone="orange">Fictional sample data</Badge>}</div>
+        <div className="workspace-label"><span>{loaded?.data.workspace?.name ?? 'Local workspace'}</span>{loaded?.data.workspace?.fictional === 1 && loaded.data.workspace.teamMode !== 1 && <Badge tone="orange">Fictional sample data</Badge>}{document.documentElement.dataset.sharedDemo === 'true' && window.location.protocol === 'https:' &&
+          <form method="post" action="/team-access/end"><button className="button" type="submit">End shared access</button></form>}</div>
       </header>
       <main className="content" id="main-content">
         {isSegment ? <Suspense fallback={<Loading />}><Routes>

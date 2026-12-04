@@ -4,7 +4,7 @@ import { channels, type CustomerInput, type CustomerProfileData, type CustomerRe
 import { ApiError } from './http.ts';
 
 type Workspace = { id: string; fictional: number };
-const selectFields = `SELECT c.id, c.external_ref AS reference, c.display_name AS name, c.first_name AS firstName,
+const selectFields = `SELECT c.id, c.revision, c.sample_data AS sampleData, c.external_ref AS reference, c.display_name AS name, c.first_name AS firstName,
   c.last_name AS lastName, c.company, c.job_title AS jobTitle, c.website, c.customer_type AS type, c.location,
   c.acquisition_source AS source, c.lifecycle, c.lead_status AS leadStatus, c.tags_json AS tags, c.preferred_channel AS preferredChannel,
   c.notes, c.created_at AS createdAt, c.updated_at AS updatedAt,
@@ -75,7 +75,7 @@ export function saveCustomer(db: DatabaseSync, workspace: string, input: Custome
     JSON.stringify([...new Set(tags.split(',').map(tag => tag.trim()).filter(Boolean))])];
   if (existing) {
     db.prepare(`UPDATE customers SET external_ref=?,display_name=?,first_name=?,last_name=?,company=?,job_title=?,website=?,customer_type=?,location=?,
-      acquisition_source=?,lifecycle=?,lead_status=?,preferred_channel=?,notes=?,tags_json=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?`)
+      acquisition_source=?,lifecycle=?,lead_status=?,preferred_channel=?,notes=?,tags_json=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?`)
       .run(...fields, workspace, id);
   } else {
     db.prepare(`INSERT INTO customers(external_ref,display_name,first_name,last_name,company,job_title,website,customer_type,location,acquisition_source,

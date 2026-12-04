@@ -37,7 +37,7 @@ function OfferingForm({ item, close, saved }: { item?: CatalogRecord; close: () 
     <Field label={labels[key]}><input className="field" value={data[key]} onChange={event => change(key)(event.target.value)} {...props} /></Field>;
   async function submit(event: FormEvent) {
     event.preventDefault(); setError(''); setBusy(true);
-    try { await api(item ? '/' + encodeURIComponent(item.id) : '', item ? 'PUT' : 'POST', data); saved(); }
+    try { await api(item ? '/' + encodeURIComponent(item.id) : '', item ? 'PUT' : 'POST', { ...data, revision: item?.revision }); saved(); }
     catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
@@ -111,7 +111,7 @@ export function Catalog() {
           <Filter label="Sort direction" value={params.get('direction')??'asc'} options={[[ 'asc','Ascending'],['desc','Descending']]} change={change('direction')} />
         </div>
         {list.records.length ? <Table label="Offerings" columns={['Offering','Type','Category','Price','Availability']} rows={list.records.map(item=>({id:item.id,cells:[
-          <><Link className="text-link" to={'/offerings/'+encodeURIComponent(item.id)}>{item.name}</Link><small>{item.code}</small></>,
+          <><Link className="text-link" to={'/offerings/'+encodeURIComponent(item.id)}>{item.name}</Link>{item.sampleData===1&&<span className="ml-2"><Badge tone="orange">Sample</Badge></span>}<small>{item.code}</small></>,
           optionLabel(item.kind),item.category||'—',item.priceMinor===null?'—':money(item.priceMinor,item.currency),
           <Badge tone={item.purchasable?'green':'neutral'}>{item.status==='available'&&!item.purchasable?'Out of stock':optionLabel(item.status)}</Badge>,
         ]}))} /> : <Empty title={list.total?'No matching offerings':'No offerings yet'} detail={list.total?'Adjust the search or filters.':'Add an offering or import a CSV.'} />}
@@ -144,7 +144,7 @@ export function OfferingProfile() {
   const saved=(text:string)=>{setNotice(text);setModal(null);setRequest(value=>value+1);};
   async function archive() {
     setBusy(true);setArchiveError('');
-    try { await api(path+'/archive','POST',{confirm:true}); saved('Offering archived.'); }
+    try { await api(path+'/archive','POST',{confirm:true,revision:data?.offering.revision}); saved('Offering archived.'); }
     catch(failure) { setArchiveError(message(failure)); }
     finally {setBusy(false);}
   }
@@ -153,6 +153,7 @@ export function OfferingProfile() {
   const details=(keys:CatalogField[])=><dl className="definition">{keys.map(key=><div className="definition-row" key={key}><dt>{labels[key]}</dt><dd>{item[key]||'—'}</dd></div>)}</dl>;
   return <>
     <Link className="text-link back-link" to="/offerings">Back to catalog</Link>
+    {item.sampleData===1&&<Badge tone="orange">Sample offering</Badge>}
     <Heading title={item.name} detail={`${optionLabel(item.kind)} · ${item.code}`} actions={<div className="actions">
       <button className="button" onClick={()=>setModal('edit')}>Edit offering</button>
       {item.status!=='archived' && <button className="button" onClick={()=>{setArchiveError('');setModal('archive');}}>Archive offering</button>}

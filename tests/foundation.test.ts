@@ -25,7 +25,7 @@ test('migrations and fictional records persist across a database reopen', async 
     try {
       assert.equal(reopened.prepare('SELECT count(*) AS total FROM customers').get()?.total, 4);
       assert.equal(reopened.prepare('SELECT count(DISTINCT kind) AS total FROM offerings').get()?.total, 4);
-      assert.equal(reopened.prepare('SELECT count(*) AS total FROM schema_migrations').get()?.total, 5);
+      assert.equal(reopened.prepare('SELECT count(*) AS total FROM schema_migrations').get()?.total, 7);
       assert.deepEqual(reopened.prepare('PRAGMA foreign_key_check').all(), []);
       assert.throws(() => reopened.exec("INSERT INTO customer_preferences(workspace_id, customer_id, preference, value) VALUES ('fictional-demo','missing','channel','email')"), /FOREIGN KEY/);
       assert.throws(() => reopened.exec("UPDATE offerings SET inventory = -1"), /CHECK/);
@@ -81,44 +81,4 @@ test('API port settings reject invalid values', () => {
   }
 });
 
-test('workspace excludes other workspaces and presents recorded revenue and customer aggregates', async () => {
-  const database = openDatabase(':memory:');
-  seedFictionalWorkspace(database);
-  const server = createApp(database).listen(0, '127.0.0.1');
-  try {
-    await once(server, 'listening');
-    const address = server.address();
-    assert.ok(address && typeof address === 'object');
-    const url = `http://127.0.0.1:${address.port}/api/workspace`;
-    const response = await fetch(url);
-    assert.equal(response.status, 200);
-    const { data } = await response.json();
-    assert.equal(data.workspace.fictional, 1);
-    assert.equal(data.customers.length, 4);
-    assert.equal(data.offerings.length, 4);
-    assert.deepEqual(data.revenue, [{ currency: 'USD', minor: 16000 }]);
-    assert.equal(data.growth.reduce((total: number, point: { customers: number }) => total + point.customers, 0), 4);
-
-    const overview = await (await fetch(url + '/overview')).json();
-    assert.equal(overview.data.lifecycle.reduce((total: number, row: { count: number }) => total + row.count, 0), 4);
-    assert.deepEqual(overview.data.revenue, data.revenue);
-    assert.deepEqual(overview.data.customers, []);
-    assert.deepEqual(overview.data.offerings, []);
-    const catalog = await (await fetch(url + '/offerings')).json();
-    assert.equal(catalog.data.offerings.length, 4);
-    assert.deepEqual(catalog.data.growth, []);
-    assert.equal((await fetch(url + '/unsupported')).status, 404);
-
-    database.exec("INSERT INTO workspaces (id, name) VALUES ('local', 'Local workspace')");
-    const local = await (await fetch(url)).json();
-    assert.equal(local.data.workspace.name, 'Local workspace');
-    assert.deepEqual(local.data.customers, []);
-    assert.deepEqual(local.data.revenue, []);
-  } finally {
-    try {
-      if (server.listening) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-    } finally {
-      database.close();
-    }
-  }
-});
+t

@@ -79,7 +79,7 @@ function RuleEditor({ initial, currency, close, saved }: {
     event.preventDefault();setSaving(true);setError('');
     try {
       const result=await segmentationApi<{id:string}>(initial?'segments/'+encodeURIComponent(initial.id):'segments',{
-        method:initial?'PUT':'POST',body:JSON.stringify(form),
+        method:initial?'PUT':'POST',body:JSON.stringify({...form,revision:initial?.revision}),
       });
       saved(result.id);
     } catch(failure){setError(message(failure));}
@@ -191,8 +191,8 @@ export function SegmentProfile() {
   async function action(command:'duplicate'|'delete') {
     setBusy(true);setError('');
     try {
-      const data=await segmentationApi<{id:string}>(route+'/'+command,{method:'POST',body:JSON.stringify({confirm:true})});
-      navigate(command==='duplicate'?'/segments/'+encodeURIComponent(data.id):'/segments');
+      const result=await segmentationApi<{id:string}>(route+'/'+command,{method:'POST',body:JSON.stringify({confirm:true,revision:data?.segment.revision})});
+      navigate(command==='duplicate'?'/segments/'+encodeURIComponent(result.id):'/segments');
     } catch(failure){setError(message(failure));}
     finally{setBusy(false);}
   }

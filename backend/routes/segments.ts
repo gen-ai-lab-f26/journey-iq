@@ -1,3 +1,4 @@
+import { checkEditRevision } from '../src/edit-revision.ts';
 import { randomUUID } from 'node:crypto';
 import { json, Router, type Request, type Response } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
@@ -31,7 +32,7 @@ export function createSegmentsRouter(db:DatabaseSync) {
   const locate=(id:string,workspace:string)=>{
     if (!id.startsWith('custom-')) throw new ApiError(403,'SYSTEM_SEGMENT','Built-in segments are read only.');
     const key=id.slice(7);
-    const item=db.prepare('SELECT name,description,rules_json AS rules FROM segments WHERE workspace_id=? AND id=? AND deleted_at IS NULL').get(workspace,key);
+    const item=db.prepare('SELECT name,description,rules_json AS rules,revision FROM segments WHERE workspace_id=? AND id=? AND deleted_at IS NULL').get(workspace,key);
     if(!item) throw new ApiError(404,'SEGMENT_NOT_FOUND','Segment was not found.');
     return {key,item};
   };
@@ -50,10 +51,11 @@ export function createSegmentsRouter(db:DatabaseSync) {
     const settings=validateSegmentationSettings(request.body);
     send(response,atomic(db,()=>{
       const workspace=getWorkspace(db,true)!.id;
+      checkEditRevision(request.body,readSegmentationSettings(db,workspace).revision,Boolean(response.locals.demo));
       db.prepare(`INSERT INTO workspace_settings(workspace_id,currency) VALUES (?,?)
         ON CONFLICT(workspace_id) DO UPDATE SET currency=excluded.currency,updated_at=CURRENT_TIMESTAMP`).run(workspace,settings.currency);
-      db.prepare(`INSERT INTO segmentation_settings(workspace_id,rules_json) VALUES (?,?)
-        ON CONFLICT(workspace_id) DO UPDATE SET rules_json=excluded.rules_json,updated_at=CURRENT_TIMESTAMP`).run(workspace,JSON.stringify(settings.rules));
+      db.prepare(`INSERT INTO segmentation_settings(workspace_id,rules_json,revision) VALUES (?,?,2)
+        ON CONFLICT(workspace_id) DO UPDATE SET rules_json=excluded.rules_json,revision=segmentation_settings.revision+1,updated_at=CURRENT_TIMESTAMP`).run(workspace,JSON.stringify(settings.rules));
       return readSegmentationSettings(db,workspace);
     }));
   });
@@ -89,7 +91,8 @@ export function createSegmentsRouter(db:DatabaseSync) {
   router.put('/segments/:id',(request,response)=>{
     const {name,description,definition}=segmentBody(request.body);
     const workspace=activeWorkspace();
-    const {key}=locate(request.params.id,workspace);
+    const {key,item}=locate(request.params.id,workspace);
+    checkEditRevision(request.body,Number(item.revision),Boolean(response.locals.demo));
     db.prepare(`UPDATE segments SET name=?,description=?,rules_json=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP
       WHERE workspace_id=? AND id=?`).run(name,description,JSON.stringify(definition),workspace,key);
     send(response,{id:request.params.id});
@@ -102,7 +105,8 @@ export function createSegmentsRouter(db:DatabaseSync) {
   router.post('/segments/:id/delete',(request,response)=>{
     if(object(request.body).confirm!==true) invalid('Confirm segment deletion.');
     const workspace=activeWorkspace();
-    const {key}=locate(request.params.id,workspace);
+    const {key,item}=locate(request.params.id,workspace);
+    checkEditRevision(request.body,Number(item.revision),Boolean(response.locals.demo));
     db.prepare('UPDATE segments SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,revision=revision+1 WHERE workspace_id=? AND id=?').run(workspace,key);
     send(response,{deleted:true});
   });

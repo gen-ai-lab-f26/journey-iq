@@ -34,7 +34,7 @@ function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; cl
     event.preventDefault();
     setBusy(true); setError('');
     try {
-      done(await customerApi<CustomerRecord>(existing ? '/' + encodeURIComponent(existing.id) : '', existing ? 'PUT' : 'POST', data));
+      done(await customerApi<CustomerRecord>(existing ? '/' + encodeURIComponent(existing.id) : '', existing ? 'PUT' : 'POST', { ...data, revision: existing?.revision }));
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }
@@ -110,7 +110,7 @@ export function Customers({ refresh }: Props) {
         <Select label="Sort direction" value={params.get('direction') ?? 'asc'} set={set('direction')} options={[[ 'asc','Ascending'],['desc','Descending']]} />
       </div>
       {data.records.length ? <Table label="Customer records" columns={['Customer','Contact','Type','Lifecycle','Email consent']} rows={data.records.map(item => ({ id: item.id, cells: [
-        <><Link className="text-link" to={'/customers/' + encodeURIComponent(item.id)}>{item.name}</Link><small>{item.company || item.reference}</small></>,
+        <><Link className="text-link" to={'/customers/' + encodeURIComponent(item.id)}>{item.name}</Link>{item.sampleData === 1 && <span className="ml-2"><Badge tone="orange">Sample</Badge></span>}<small>{item.company || item.reference}</small></>,
         <>{item.email || '—'}{item.phone && <small>{item.phone}</small>}</>, <Badge>{item.type}</Badge>,
         <Badge>{lifecycleLabels[(item.lifecycle || 'unknown') as keyof typeof lifecycleLabels]}</Badge>, <Badge>{item.emailConsent}</Badge>,
       ] }))} /> : <Empty title={data.total ? 'No matching customers' : 'No customers yet'} detail={data.total ? 'Adjust the search or filters.' : 'Add a customer or import a CSV to get started.'} />}
@@ -215,7 +215,7 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
   async function remove() {
     setDeleting(true); setDeleteError('');
     try {
-      await customerApi(path, 'DELETE', { confirm: true });
+      await customerApi(path, 'DELETE', { confirm: true, revision: data?.customer.revision });
       refresh();
       navigate('/customers', { replace: true, state: { notice: 'Customer deleted.' } });
     } catch (failure) { setDeleteError(message(failure)); }
@@ -235,6 +235,7 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
   ];
   return <>
     <Link className="text-link back-link" to="/customers">Back to customers</Link>
+    {customer.sampleData === 1 && <Badge tone="orange">Sample customer</Badge>}
     <Heading title={customer.name} detail={`Customer profile · ${customer.reference}`} actions={<div className="actions">
       <button className="button" onClick={() => setModal('edit')}>Edit customer</button>
       <button className="button" onClick={() => { setModal('delete'); setDeleteError(''); }}>Delete customer</button>

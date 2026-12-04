@@ -16,7 +16,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
     const includes = (...sections: string[]) => !section || sections.includes(section);
     const metrics = includes('overview', 'analytics');
     const workspace = database.prepare(`
-      SELECT w.id, w.name, w.is_fictional AS fictional, coalesce(s.currency, 'USD') AS currency,
+      SELECT w.id, w.name, w.is_fictional AS fictional, w.team_mode AS teamMode, coalesce(s.currency, 'USD') AS currency,
              coalesce(s.timezone, 'UTC') AS timezone, s.industry, s.brand_tone AS tone
       FROM workspaces w LEFT JOIN workspace_settings s ON s.workspace_id = w.id
       ORDER BY w.is_fictional, w.created_at, w.id LIMIT 1
@@ -71,7 +71,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
           UNION ALL SELECT currency, amount_minor FROM customer_transactions WHERE workspace_id = ?
         ) GROUP BY currency ORDER BY currency
       `).all(id, id) as WorkspaceView['revenue'];
-      if (includes('overview')) view.journeys = Number(database.prepare('SELECT count(*) AS total FROM journeys WHERE workspace_id = ?').get(id)?.total);
+      if (includes('overview')) view.journeys = Number(database.prepare('SELECT (SELECT count(*) FROM journeys WHERE workspace_id = ?) + (SELECT count(*) FROM ai_journey_drafts WHERE workspace_id = ?) AS total').get(id,id)?.total);
     }
     const body: ApiResponse<WorkspaceView> = { ok: true, data: view };
     response.json(body);
