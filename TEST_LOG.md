@@ -326,3 +326,9 @@ The pilot participant, matched human baseline, outside tester observations, and 
 The deployed build remains at [the assigned ngrok HTTPS URL](https://perky-overnight-enlisted.ngrok-free.dev/). A final Express restart preserved the approved and exported revision, all 38 active customers, and all eight active offerings. The local response and ngrok response matched after restart. The [reviewed fictional screenshots](docs/images/overview.png) remain in the repository.
 
 Before removal at the project owner’s request, the six-page presentation and 90-second captioned backup were verified. The backup decoded in Chrome at 1280×720. The retained screenshots show the fictional audience or aggregate workspace data and were reviewed for contact details and credentials.
+
+## 29. Final Git and service verification
+
+On December 4, 2026, compared the open workspace byte-for-byte with the clean GitHub release and found no uncommitted source changes. Archived the original local history and index in an owner-only, verified Git bundle outside the repository before aligning the local main branch with GitHub. The first bundle attempt stalled on macOS-offloaded objects. Hydrating the Git metadata resolved the issue. No history containing the populated database was pushed.
+
+The ignored local environment file was owner-only and contained the Gemini and ngrok settings. SQLite integrity and foreign-key checks passed. The active workspace retained 38 customers, eight offerings, and the existing campaign. Localhost and the assigned ngrok site responded, and the first fictional Gemini check timed out. One manual retry generated and saved a validated two-step fictional draft. The clean GitHub source passed TypeScript, all 18 tests, and the production build.
