@@ -48,4 +48,6 @@ export function journeyContext(db: DatabaseSync, workspace: string,
     facts.some(item=>!item.latestInteraction)?'Some members have no dated interactions recorded.':'',
     Object.values(consent).some(item=>item.unknown)?'Some channel consent is unknown.':''].filter(Boolean);
   return {target,asOf:snapshot.asOf,settings,segment:{kind:segment.kind,criteria:segment.definition ? segment.definition.conditions.map(rule=>({field:rule.field,operator:rule.operator})) : segment.criteria,objectives:segment.objectives},
-    count:members.length,lifecyc
+    count:members.length,lifecycle:byStage,consent,purchasedOfferingCounts:purchaseCounts,interactions,
+    eligibleOfferings:[...offered.values()].filter(offer=>offer.members===members.length),missing};
+}

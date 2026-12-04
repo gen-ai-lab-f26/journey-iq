@@ -144,4 +144,6 @@ test('flexible CSV maps cross-CRM headers, reviews errors, and imports without o
     const fullName = (await app.request('/customers?search=Full')).body.data.records[0];
     assert.deepEqual([fullName.firstName, fullName.lastName, fullName.emailConsent, fullName.notes], ['Full','Name','granted','line 1\nline 2']);
     const template = customerCsv([{ reference: 'template-1', firstName: 'Template', email: 'template@example.test' }]);
-    assert.equal((await app.request('/customers/import', 'POST', { csv: template, confirm: true, skipDuplicates: false })).st
+    assert.equal((await app.request('/customers/import', 'POST', { csv: template, confirm: true, skipDuplicates: false })).status, 201);
+  } finally { await app.close(); }
+});

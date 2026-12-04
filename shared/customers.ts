@@ -26,4 +26,4 @@ export type ImportMapping = (ImportField | null)[];
 export type ImportColumn = { header: string; examples: string[] };
 export type ImportInspection<Field = ImportField> = { columns: ImportColumn[]; suggested: (Field | null)[]; total: number };
 export type ImportPreview = { rows: ImportRow[]; total: number; valid: number; invalid: number; duplicates: number; missing: number; unmapped: number };
-export type ImportSummary = { imported: number; skipped: number; dup
+export type ImportSummary = { imported: number; skipped: number; duplicates: number; invalid: number; failed: number };

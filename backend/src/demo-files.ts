@@ -43,4 +43,12 @@ export function readDemoFiles(directory: string) {
 
 export function validateDemoDatabase(db:DatabaseSync, config:DemoConfig) {
   const marker=db.prepare('SELECT marker FROM demo_database_guard LIMIT 1').get()?.marker;
-  const wor
+  const workspaces=db.prepare('SELECT id,is_fictional FROM workspaces').all();
+  if (marker!==config.marker || workspaces.length!==1 || workspaces[0].id!=='fictional-demo' || workspaces[0].is_fictional!==1) {
+    throw new Error('Refusing to serve a database without the matching fictional demo workspace.');
+  }
+}
+
+export function ensureDemoDoesNotExist(directory:string) {
+  if(existsSync(directory)) throw new Error('Demo directory already exists. Existing credentials and data were preserved.');
+}

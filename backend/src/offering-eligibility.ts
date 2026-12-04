@@ -46,4 +46,10 @@ export function offeringEligibility(db: DatabaseSync, workspace: string, custome
     })),
     excluded: evaluations.filter(entry => entry.reasons.length).map(({ item, reasons }) => ({ id: item.id, name: item.name, reasons })),
     purchaseRecommendations: items.filter(item => purchases.has(item.id)).map(item => ({
-      purchasedOfferingId: item.
+      purchasedOfferingId: item.id,
+      complementary: related(item.id, 'complementary'),
+      upgrades: related(item.id, 'upgrade'),
+    })).filter(item => item.complementary.length || item.upgrades.length),
+    historyNotice: 'Evaluation uses recorded purchases only. Missing records cannot establish purchase history.',
+  };
+}

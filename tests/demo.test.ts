@@ -97,4 +97,40 @@ test('team workspace opens directly on loopback and gates remote access with pri
     assert.equal((await call('local','/api/customers/'+id,'PUT',{...payload,revision:version})).status,409);
     const reopened=openDatabase(path);
     try {assert.equal(reopened.prepare('SELECT first_name FROM customers WHERE id=?').get(id)?.first_name,'Fictional edited');}
-    fina
+    finally {reopened.close();}
+    const catalog=await call('tunnel','/api/offerings','POST',{name:'Fictional revision test',kind:'service'},first);
+    assert.equal(catalog.status,201);
+    const offering=JSON.parse(catalog.text).data;
+    assert.equal((await call('local','/api/offerings/'+offering.id,'PUT',{...offering,price:'20'})).status,200);
+    assert.equal((await call('tunnel','/api/offerings/'+offering.id,'PUT',{...offering,price:'30'},second)).status,409);
+    for(let i=0;i<6;i++) assert.equal((await call('tunnel','/api/ai/generate','POST',{},first)).status,404);
+    assert.equal((await call('tunnel','/api/ai/generate','POST',{},first)).status,429);
+    assert.equal((await call('tunnel','/team-access/end','POST',undefined,first)).status,303);
+    assert.equal((await call('tunnel','/api/health','GET',undefined,first)).status,401);
+    assert.equal((await call('tunnel','/api/health','GET',undefined,second)).status,200);
+    for(let i=0;i<6;i++) {
+      const invalid=await call('tunnel','/team-access','POST',{code:'bad'});
+      if(i===5) assert.equal(invalid.status,429);
+    }
+    const edgeOriginHost='a'.repeat(48)+'.invalid';
+    app=createDemoApp(db,{...config,edgeOriginHost},directory,localAddress.port);
+    const edgeHeaders={Host:edgeOriginHost};
+    assert.equal((await call('tunnel','/api/health')).status,400);
+    assert.equal((await call('tunnel','/api/health','GET',undefined,undefined,{...edgeHeaders,'X-Forwarded-Proto':'http'})).status,400);
+    const edgePage=await call('tunnel','/','GET',undefined,undefined,edgeHeaders);
+    assert.equal(edgePage.status,200);
+    assert.doesNotMatch(edgePage.text,/data-shared-demo|private team access link/);
+    assert.equal((await call('tunnel','/team-access','POST',{code:a.code},undefined,edgeHeaders)).status,404);
+    const route='/api/customers/'+id;
+    const readEdge=await call('tunnel',route,'GET',undefined,undefined,edgeHeaders);
+    assert.equal(readEdge.status,200);
+    const edgeRevision=JSON.parse(readEdge.text).data.customer.revision;
+    assert.equal((await call('tunnel',route,'PUT',{...payload,revision:edgeRevision},undefined,{...edgeHeaders,Origin:'https://other.example'})).status,403);
+    assert.equal((await call('tunnel',route,'PUT',{...payload,revision:edgeRevision,firstName:'Fictional edge edit'},undefined,edgeHeaders)).status,200);
+    assert.equal(JSON.parse((await call('local',route)).text).data.customer.firstName,'Fictional edge edit');
+  } finally {
+    await Promise.all([local,tunnel].filter(server=>server.listening).map(server=>new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()))));
+    db.close();
+    await rm(directory,{recursive:true,force:true});
+  }
+});

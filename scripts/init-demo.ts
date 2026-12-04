@@ -25,4 +25,5 @@ writeFileSync(join(temporary,'accounts.json'),JSON.stringify(config),{mode:0o600
 writeFileSync(join(temporary,'access.txt'),'Run npm run demo:links once the HTTPS tunnel origin is known.\n',{mode:0o600,flag:'wx'});
 ensureDemoDoesNotExist(directory);
 renameSync(temporary,directory);
-console.log('Fictional demo workspa
+console.log('Fictional demo workspace and two accounts created.');
+console.log(`Private access instructions: ${join(directory,'access.txt')}`);

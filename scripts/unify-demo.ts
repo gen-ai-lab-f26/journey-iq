@@ -29,4 +29,4 @@ renameSync(join(staging,'accounts.json'),join(directory,'accounts.json'));
 renameSync(join(staging,'access.txt'),join(directory,'access.txt'));
 rmdirSync(staging);
 console.log('Team Workspace prepared and existing credentials invalidated for both existing accounts.');
-console.log(`Private access instructions: ${join(directory,'access.t
+console.log(`Private access instructions: ${join(directory,'access.txt')}`);

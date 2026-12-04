@@ -24,4 +24,8 @@ export type WorkspaceView = {
   campaigns: { id: string; name: string; status: string }[];
   activity: { id: string; label: string; time: string }[];
   growth: { month: string; customers: number }[];
-  revenue: { currency: string; minor: 
+  revenue: { currency: string; minor: number }[];
+  journeys: number;
+  lifecycle: { stage: CalculatedLifecycle; count: number }[];
+  behaviors: Partial<Record<Behavior, number>>;
+};

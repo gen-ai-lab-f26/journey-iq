@@ -291,7 +291,4 @@ export function ProfileSegmentation({ customerId, revision }: {customerId:string
         {data.behaviors.map(item=><li key={item.key}><Link className="text-link" to={'/segments/behavior-'+item.key}>{behavioralLabels[item.key]}</Link><span>{item.reason}</span></li>)}
         {data.custom.map(item=><li key={item.id}><Link className="text-link" to={'/segments/'+item.id}>{item.name}</Link><span>{item.reasons.join(' · ')}</span></li>)}
       </ul>}
-      {data.opportunities.map(text=><p className="card-detail" key={text}>{text} Check consent before outreach.</p>)}
-    </>}
-  </Card>;
-}
+      {data.opportunities.map(text=><p className="card-detail" key={text

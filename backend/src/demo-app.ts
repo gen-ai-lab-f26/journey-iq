@@ -157,4 +157,21 @@ export function createDemoApp(database:DatabaseSync, config:DemoConfig, buildDir
   app.use((request,response,next)=>{
     if(!isApi(request)) {next();return;}
     const account=(response.locals.demo.session as Session | undefined)?.account ?? (response.locals.demo.edge ? 'email-tunnel' : 'local');
-    const aiPath=/^\/api\/(?:ai(?:\/|$)|g
+    const aiPath=/^\/api\/(?:ai(?:\/|$)|gemini(?:\/|$)|.*\/(?:generate|regenerate)(?:\/|$))/i.test(request.path);
+    if(!apiLimit(account) || (aiPath && (!aiLimit(account)||!allAiRequests('global')))) {
+      response.set('Retry-After','60');reject(response,429,'RATE_LIMITED','Too many requests. Try again in one minute.');return;
+    }
+    api(request,response,next);
+  });
+
+  const assets=express.static(resolve(buildDirectory,'assets'),{index:false,redirect:false,dotfiles:'deny',cacheControl:false});
+  app.use('/assets',(request,response,next)=>{
+    if(!/^\/[\w.-]+\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/i.test(request.path)) {response.status(404).end();return;}
+    assets(request,response,next);
+  });
+  app.get(appRoute,(_request,response)=>{
+    response.type('html').send(config.edgeOriginHost ? template : index);
+  });
+  app.use((_request,response)=>response.status(404).type('text').send('Page not found.'));
+  return app;
+}
