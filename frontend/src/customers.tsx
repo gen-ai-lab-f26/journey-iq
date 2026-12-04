@@ -71,7 +71,7 @@ export function Customers({ refresh }: Props) {
   const location = useLocation();
   const [notice, setNotice] = useState<string>(location.state?.notice ?? '');
   const [request, setRequest] = useState(0);
-  const [modal, setModal] = useState<'add' | 'import' | null>(null);
+  const [modal, setModal] = useState<'add' | 'import' | null>(()=>location.state?.action==='add'||location.state?.action==='import'?location.state.action:null);
   const query = params.toString();
   useEffect(() => {
     const controller = new AbortController();

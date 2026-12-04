@@ -5,8 +5,10 @@ import { join, resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 export type DemoAccount = { name: string; salt: string; hash: string };
-export type DemoConfig = { marker: string; accounts: DemoAccount[]; publicOrigin?: string; edgeOriginHost?: string };
+export type DemoConfig = { marker: string; accounts: DemoAccount[]; publicOrigin?: string; ngrokOrigin?: string; edgeOriginHost?: string; publicEditing?: boolean; aiUnlockEnabled?: boolean };
 export const demoPublicOrigin = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+export const localhostRunOrigin = /^https:\/\/[a-z0-9-]+\.app\.lhr\.life$/;
+export const ngrokFreeOrigin = /^https:\/\/[a-z0-9-]+\.ngrok-free\.(?:app|dev)$/;
 
 export const demoDirectory = () => resolve(process.env.JOURNEYIQ_DEMO_DIR || join(
   homedir(), process.platform === 'darwin' ? 'Library/Application Support' : '.local/share', 'JourneyIQ Shared Demo',
@@ -30,8 +32,14 @@ export function readDemoFiles(directory: string) {
     return path;
   };
   const config=JSON.parse(readFileSync(file('accounts.json'),'utf8')) as DemoConfig;
-  if ((config.publicOrigin !== undefined && !demoPublicOrigin.test(config.publicOrigin)) ||
+  if ((config.publicOrigin !== undefined && !demoPublicOrigin.test(config.publicOrigin) &&
+      !(config.publicEditing && localhostRunOrigin.test(config.publicOrigin))) ||
       (config.edgeOriginHost !== undefined && (!config.publicOrigin || !/^[a-f\d]{48}\.invalid$/.test(config.edgeOriginHost))) ||
+      (config.publicEditing !== undefined && typeof config.publicEditing !== 'boolean') ||
+      (config.publicEditing && !config.edgeOriginHost) ||
+      (config.ngrokOrigin !== undefined && (!config.publicEditing || !config.publicOrigin || !ngrokFreeOrigin.test(config.ngrokOrigin))) ||
+      (config.aiUnlockEnabled !== undefined && typeof config.aiUnlockEnabled !== 'boolean') ||
+      (config.aiUnlockEnabled && !config.publicEditing) ||
       !/^[a-f\d]{48}$/.test(config.marker) || !Array.isArray(config.accounts) ||
       config.accounts.length!==2 || new Set(config.accounts.map(account=>account.name)).size!==2 ||
       config.accounts.some(account=>!/^[a-z][a-z\d-]{2,31}$/.test(account.name) ||

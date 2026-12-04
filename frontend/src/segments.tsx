@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { ApiResponse } from '../../shared/api.ts';
 import { channels, consentValues } from '../../shared/customers.ts';
 import { currencyDigits } from '../../shared/offerings.ts';
@@ -132,7 +132,8 @@ export function Segments() {
   const [error,setError]=useState('');
   const [search,setSearch]=useState('');
   const [kind,setKind]=useState('');
-  const [editing,setEditing]=useState(false);
+  const {state}=useLocation();
+  const [editing,setEditing]=useState(state?.action==='add');
   const navigate=useNavigate();
   useEffect(()=>{
     const controller=new AbortController();
@@ -291,4 +292,7 @@ export function ProfileSegmentation({ customerId, revision }: {customerId:string
         {data.behaviors.map(item=><li key={item.key}><Link className="text-link" to={'/segments/behavior-'+item.key}>{behavioralLabels[item.key]}</Link><span>{item.reason}</span></li>)}
         {data.custom.map(item=><li key={item.id}><Link className="text-link" to={'/segments/'+item.id}>{item.name}</Link><span>{item.reasons.join(' · ')}</span></li>)}
       </ul>}
-      {data.opportunities.map(text=><p className="card-detail" key={text
+      {data.opportunities.map(text=><p className="card-detail" key={text}>{text} Check consent before outreach.</p>)}
+    </>}
+  </Card>;
+}

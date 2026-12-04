@@ -7,10 +7,11 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import { type ApiResponse } from '../../shared/api.ts';
 import type { WorkspaceSection, WorkspaceView } from '../../shared/workspace.ts';
-import { Analytics, Overview } from './dashboard.tsx';
+import { Overview } from './dashboard.tsx';
 import { Badge, ErrorNotice, Heading, Loading } from './ui.tsx';
 import './styles.css';
 
+const Analytics = lazy(() => import('./analytics.tsx').then(module => ({default:module.Analytics})));
 const Customers = lazy(() => import('./customers.tsx').then(module => ({ default: module.Customers })));
 const CustomerProfile = lazy(() => import('./customers.tsx').then(module => ({ default: module.CustomerProfile })));
 const Segments = lazy(() => import('./segments.tsx').then(module => ({ default: module.Segments })));
@@ -110,9 +111,9 @@ function App() {
             <Route path="/" element={<Overview data={data} connected={connected} />} />
             <Route path="/customers/:customerId" element={<CustomerProfile key={pathname} workspace={data} refresh={refresh} />} />
             <Route path="/journeys" element={<JourneyBuilder data={data} />} />
-            <Route path="/campaigns" element={<Campaigns data={data} />} />
+            <Route path="/campaigns" element={<Campaigns />} />
             <Route path="/analytics" element={<Analytics data={data} />} />
-            <Route path="/settings" element={<Settings data={data} refresh={refresh} />} />
+            <Route path="/settings" element={<Settings refresh={refresh} />} />
             <Route path="*" element={<Heading title="Page unavailable" detail="Choose a workspace page from the navigation." actions={<Link to="/" className="button">Back to Overview</Link>} />} />
           </Routes></Suspense>}
       </main>

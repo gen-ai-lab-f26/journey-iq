@@ -26,6 +26,28 @@ export type WorkspaceView = {
   growth: { month: string; customers: number }[];
   revenue: { currency: string; minor: number }[];
   journeys: number;
+  catalog?:{total:number;available:number};
   lifecycle: { stage: CalculatedLifecycle; count: number }[];
   behaviors: Partial<Record<Behavior, number>>;
+};
+
+export type WorkspacePreferences = {
+  revision:number; name:string; industry:string; businessType:string; description:string;
+  tone:typeof import('./journeys.ts').journeyTones[number];
+  currency:string; timezone:string;
+  channels:import('./journeys.ts').JourneyChannel[];
+  minimumGap:number; defaultDuration:number; exportFormat:'csv'|'json';
+};
+export type AnalyticsReport = {
+  growth:WorkspaceView['growth'];
+  revenue:{month:string;currency:string;minor:number;transactions:number}[];
+  averages:{currency:string;minor:number;transactions:number}[];
+  sources:{label:string;count:number}[];
+  types:{label:string;count:number}[];
+  offerings:{label:string;count:number}[];
+  journeys:{label:string;count:number}[];
+  campaignStatuses:{label:string;count:number}[];
+  purchasers:number;
+  transactions:number;
+  usage:{requests:number;completed:number;input:number|null;output:number|null;thinking:number|null;cached:number|null;retries:number};
 };

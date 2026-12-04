@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { billingFrequencies, catalogFields, offeringKinds, offeringStatuses, type CatalogDetail, type CatalogField, type CatalogInput, type CatalogList, type CatalogRecord } from '../../shared/offerings.ts';
 import { crmApi, message } from './customer-api.ts';
 import { CsvImporter } from './csv-importer.tsx';
@@ -70,7 +70,8 @@ export function Catalog() {
   const [request,setRequest]=useState(0);
   const [notice,setNotice]=useState('');
   const [error,setError]=useState('');
-  const [modal,setModal]=useState<'add'|'import'|null>(null);
+  const {state}=useLocation();
+  const [modal,setModal]=useState<'add'|'import'|null>(state?.action==='add'?'add':null);
   const query=params.toString();
   useEffect(()=>{
     const controller=new AbortController();

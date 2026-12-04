@@ -20,12 +20,15 @@
     "demo:unify": "node scripts/unify-demo.ts",
     "demo:links": "node scripts/create-team-links.ts",
     "gemini:smoke": "node scripts/gemini-smoke.ts",
-    "gemini:usage": "node scripts/gemini-usage.ts"
+    "gemini:usage": "node scripts/gemini-usage.ts",
+    "demo:public-relay": "node scripts/public-relay.ts",
+    "gemini:codes": "node scripts/create-ai-codes.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.5",
     "@google/genai": "^3.7.0",
     "ajv": "^8.20.0",
+    "compression": "^1.8.2",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "lucide-react": "^0.468.0",
@@ -37,6 +40,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.1.0",

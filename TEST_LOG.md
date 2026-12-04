@@ -1,6 +1,6 @@
 # TEST_LOG.md: baseline, checks, testers, fixes
 
-Product evidence is pending. Record actual observations as work progresses. Label synthetic data and exclude personal details and credentials.
+Developer and live-provider evidence is recorded below. Human baseline timing and uncoached outside-user observations are pending. Evaluation uses fictional data and excludes credentials.
 
 ## 1. Baseline
 
@@ -16,7 +16,7 @@ Compute paired time reduction as (chat time − JourneyIQ time) ÷ chat time for
 
 ## 2. Checks (at least five, including one adversarial)
 
-These cases are planned. Fill in observed results after execution. Use the same task-level criteria for the baseline and record why any product-specific check has no direct baseline equivalent.
+The initial cases below preserve the evaluation template. Actual results for the final build are recorded in section 28. Use [the evaluation protocol](docs/evaluation.md) for matched baseline runs.
 
 | # | Planned check | Input to record | Expected behavior | Baseline result | JourneyIQ result | Date and evidence |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -41,22 +41,22 @@ Give each outside tester the task and observe without coaching. Record if they n
 
 ## 4. One real failure, and the fix
 
-- **What broke and how it was found:**
-- **Original input, expected behavior, and observed behavior:**
-- **Fix and revision reference:**
-- **Retest date, input, and observed result:**
+- **What broke and how it was found:** An exported fictional test campaign included the unverified wording “complimentary session.” A reviewer noticed it in the campaign screenshot.
+- **Original input, expected behavior, and observed behavior:** The older Gemini draft supplied the price claim. Export should have blocked that wording, but the existing validator only caught other discount words. The exported file was created as a synthetic verification exercise.
+- **Fix and revision reference:** Added explicit markers for implied zero-price offers to the validator and clarified complementary pairings in the provider instructions.
+- **Retest date, input, and observed result:** On December 4 the same fictional campaign returned HTTP 422 on export, and a new live draft passed review, approval, and both export formats. The obsolete test campaign was removed.
 
 ## 5. Known limits
 
-- **Observed limit and impact:**
+- **Observed limit and impact:** Public editing is for fictional data. Provider free-tier and shared application limits remain in effect. Current rules cannot establish the truth of arbitrary marketing claims. No messages are sent.
 
 ## 6. Cost evidence
 
-- **Ten-run dataset, model, dates, and retries:**
-- **Total provider charges and mean cost per run:**
-- **Projected runs per user per month and AI subtotal at 50 users:**
-- **Hosting quote, source, date, and workload assumptions:**
-- **Monthly total at 50 users:**
+- **Ten-run dataset, model, dates, and retries:** Five measured Gemini 3.1 Flash-Lite attempts, four completed, zero retries. Ten representative runs are still pending.
+- **Total provider charges and mean cost per run:** Free-tier development. Preliminary modeled commercial cost is $0.001170 per successful draft including the rejected attempt.
+- **Projected runs per user per month and AI subtotal at 50 users:** 10 runs, approximately $0.58 monthly.
+- **Hosting quote, source, date, and workload assumptions:** $7.25 modeled compute and 1 GB disk. See [costs](docs/costs.md).
+- **Monthly total at 50 users:** $7.83 expected, $7.37 low, and $9.59 high in the preliminary estimate.
 
 ## 7. Documentation checks
 
@@ -255,3 +255,74 @@ Verified December 3, 2026.
 - The project owner confirmed Free tier before the live check. A single request to Gemini 3.1 Flash-Lite generated a valid two-step fictional draft. The persisted usage row recorded 315 input tokens, 609 output tokens, 8216 ms, and zero retries. Thinking and cached token counts were absent. One measured run is insufficient for the ten-run commercial estimate.
 - The Team Workspace was backed up and the backup passed SQLite integrity before migration. After deployment, both listeners returned the same stored draft. The draft also reopened after restarting Express. The workspace still contained 36 active customers and six active offerings, with valid SQLite integrity and foreign keys.
 - Headless Chrome displayed the Gemini preview on localhost without application console errors. The owner refreshed the email-protected HTTPS Journey Builder and confirmed the same saved draft. The Cloudflare URL stayed unchanged. Anonymous public reads were redirected to Cloudflare, and an anonymous generation POST returned HTTP 401. The environment path returned HTTP 404 on both origin listeners. A literal comparison found no key match in generated browser assets or the draft response. No separate authenticated generation was run from the shared site or the teammate's account.
+
+## 23. Public fictional workspace rollout
+
+The workspace owner confirmed that the workspace contents were fictional or suitable for public use and approved anonymous editing. An owner-only SQLite backup passed integrity and foreign-key checks. TypeScript, all 15 automated tests, and the production build passed. The new origin test verified anonymous customer creation and rejection of public AI generation. Cloudflare rejected both attempts to provision the public Quick Tunnel with HTTP 429. The live switch and public browser verification were deferred. No live records or access settings were changed.
+
+Approved follow-up retry received the same Cloudflare provisioning HTTP 429. Local health returned HTTP 200 and the existing public hostname continued to redirect to Cloudflare Access with HTTP 302. Express and the live database were left in place.
+
+## 24. Public localhost.run rollout
+
+- Verified the provider's documented SSH host-key fingerprint and created a new owner-only SQLite backup before switching. The localhost.run tunnel connects to a loopback-only relay and the existing Express and SQLite Team Workspace.
+- The initial public address rotated during setup. The relay now accepts the latest hostname announced by the connected provider. The next request encountered a provider header mismatch because localhost.run omitted the forwarded protocol header. The relay validates the provider-assigned host and forwards HTTPS context on its loopback connection. Subsequent public requests succeeded.
+- Anonymous HTTPS requests opened Overview HTML without an account, created a fictional customer, and edited it. Both changes appeared in localhost. Removed the verification record. Public Gemini generation returned HTTP 403 and the environment path returned HTTP 404.
+- TypeScript and all 15 tests passed during rollout. The public frontend used the production build verified in section 23.
+
+A fresh headless Chrome profile rendered public Overview and connected to the shared database without a login or application console errors.
+
+## 25. Public load optimization
+
+- The baseline public request for the 282,841-byte startup script received 22,550 bytes in 12 seconds before the request timed out. Local HTML and health checks completed in approximately 1–2 ms. The SSH provider reported free-tier throttling.
+- Enabled compression and immutable caching for fingerprinted frontend files. The optimized origin served the startup script as 91,031 Brotli bytes, 68% smaller. The API health response remained `Cache-Control: no-store`.
+- The old SSH tunnel had expired through inactivity. Reopened it using the verified host key, retaining the existing SQLite workspace. A fresh Chrome profile rendered Overview and confirmed database connectivity on the replacement HTTPS link in approximately 20 seconds for the full smoke command, with no application console warnings or errors. The free tunnel's speed can vary.
+- Locked dependency installation, TypeScript, all 15 automated tests, and the production build passed in the verified runtime directory.
+
+The public endpoint returned the same 91,031 Brotli bytes and immutable cache header. One standalone public asset transfer took 22.9 seconds, confirming remaining tunnel variability.
+
+## 26. Integrated AI Journey Builder
+
+- Before changes, an invalid same-origin request reached JourneyIQ validation on localhost. The public route returned HTTP 403 with `AI_LOCAL_ONLY`, and the former Cloudflare URL was unreachable. SQLite showed one successful Gemini attempt and no recorded quota errors. The generic browser fallback also covered transport and non-JSON errors, so the exact circumstances of the earlier browser message could not be reconstructed.
+- Reusable Gemini codes are stored in an owner-only file and exchanged for a Secure, HttpOnly browser cookie. Both codes unlocked independent sessions over the public HTTPS site. A fresh session without a code received `AI_UNLOCK_REQUIRED` on generation. No credentials were recorded in test output.
+- TypeScript caught a route parameter union and a JSON Schema type-narrowing issue. Explicit validation and a single selected type guard fixed both. TypeScript, all 16 automated tests, and the production build passed. Automated checks exercised CRM sample selection, segment membership, allowed and unknown channels, blocked private targets and injected fields, offering eligibility, duplicate requests, quotas, stale edits, removal, and a one-step replacement.
+- Live Gemini generated and saved an onboarding journey for the new fictional customer. A public retention request through an unlocked session reached Gemini and was rejected with `AI_GUARDRAIL`. The exact validator message for that response was not retained. A follow-up public request disconnected before dispatch. A later manual localhost request for the returning customer and retention objective succeeded with the same settings used for the rejected request. Both successful drafts contained two steps and distinct strategies. The validator and the Free-tier limits stayed enabled throughout.
+- An edit to the fictional onboarding draft saved and a stale revision returned HTTP 409. After restarting Express, localhost and the renewed public hostname returned identical saved drafts, including the edit. SQLite integrity and foreign-key checks passed. All 36 existing active customers and six existing active offerings were retained, and the migration added two labeled fictional customers, two labeled fictional offerings, and an AI sample segment. The pre-migration backup passed integrity checks.
+- Local headless Chrome displayed the integrated form, selected-customer intelligence, and saved timeline at 1280 and 1440 px without horizontal overflow or application console errors. The Chrome harness first attempted to serialize an HTML element and was corrected to check a boolean. The free tunnel disconnected during the rollout and assigned a new public address when restored.
+
+Fresh Chrome over the renewed public HTTPS address also rendered the integrated form, audience summary, and saved timeline at 1280 and 1440 px without horizontal overflow or application console errors.
+
+## 27. Stable ngrok URL cutover
+
+- The initial pasted setup command was rejected by ngrok with `ERR_NGROK_105`. After the owner updated the ignored environment setting, the verified agent connected and received its assigned HTTPS domain. The token was passed only to the agent and request inspection was disabled.
+- The ngrok relay started on its own loopback port. Public HTTPS returned Overview, the same health and saved drafts as localhost, and HTTP 404 for the environment-file path. Both existing reusable Gemini codes unlocked separate browser-cookie sessions. An anonymous generation request returned HTTP 403. No live provider requests were used during this check.
+- Created and edited a fictional customer anonymously through ngrok and observed both writes through localhost. The test customer was removed. The existing SQLite database, records, and team codes were reused.
+- TypeScript, all 16 automated tests, and the production build passed from the verified runtime copy.
+
+Fresh Chrome reached the ngrok Journey Builder and loaded audience intelligence and the saved timeline at 1280px and 1440px without horizontal overflow or console errors. The verified agent binary was also saved in the owner-only workspace directory for future starts.
+
+## 28. Final workflow verification
+
+Executed December 4, 2026. Automated and developer actions below used fictional inputs. No outside-user observations or baseline timings were conducted.
+
+| Check | Input | Expected | Actual and result | Evidence and retest |
+| --- | --- | --- | --- | --- |
+| Generate, review, approve, export | Approved fictional returning customer and cross-selling | A validated Gemini journey, approval, CSV and JSON exports | Pass. Two steps saved, both formats exported, and local and ngrok returned the same campaign. | Live Gemini, live public API, two existing access codes exercised by the developer. No messages sent. |
+| Unavailable and inappropriate offering | Ineligible fixture offerings and previously purchased nonrepeatable guide | Guardrail blocks recommendations | Pass. Catalog and journey tests rejected invalid references and the repeated guide. | `tests/catalog.test.ts` and `tests/ai-journeys.test.ts`. |
+| Unauthorized communication | Revoked email consent and unknown consent in synthetic records | No generation or campaign export for the affected channel | Pass. Campaign export rejected revoked consent and journey tests rejected unknown consent. | `tests/campaigns.test.ts` and `tests/ai-journeys.test.ts`. |
+| Missing information | Fictional audience with no interactions | Report missing history without inventing a recorded event | Pass. Journey Builder displayed missing interaction history and unknown channels. | Chrome at both laptop widths. |
+| Revision approval | Draft, partial checklist, approved revision, then edited revision | Draft and edited revisions cannot export. Incomplete review cannot approve. | Pass. Draft and edited exports returned HTTP 409, incomplete review returned HTTP 422, confirmed reapproval enabled export. | Automated and live public workflow. The checks were scripted by the developer. |
+| Adversarial input | Injected CRM notes and a spreadsheet formula subject | Imported instructions stay out of model context and exports neutralize formulas | Pass. Mock provider assertions saw no injected notes or names. CSV safely prefixed the formula. | `tests/ai-journeys.test.ts` and `tests/campaigns.test.ts`. |
+| Shared persistence | Migration backup, saved campaign revision, restart, both URLs | Preserve the existing data and return the same records | Pass. Backup integrity passed. Existing 38 active customers and eight active offerings were preserved. SQLite reported no foreign-key violations. | Owner-only backup, migration 009 and shared API checks. |
+| AI failure and recovery | Final runtime initially lacked the Gemini key | Actionable failure and no fake output | Pass after recovery. Returned `AI_KEY_MISSING`. Owner restored the server-side settings. A genuine Free-tier cross-selling request succeeded after restart. | Live startup retest. Provider rate, timeout, malformed output, and duplicate checks used tests and previous recorded evidence. |
+
+During final screenshot verification, an older synthetic campaign was found to use “complimentary” without authorization. The revised guardrails refused that same export, the obsolete test campaign was removed, and a new campaign cleared the tightened rules and both exports. The ngrok agent and relay had also gone offline between work sessions. Restarting them restored the already assigned address.
+
+The final full source snapshot passed locked dependency installation, TypeScript, all 18 automated tests, and the production build. Fresh Chrome loaded all eight main routes at 1280px and 1440px on both localhost and ngrok without horizontal overflow or application console warnings. The ngrok API returned 404 for the environment file. Regular visitors could not modify campaigns or generate drafts without an unlock session.
+
+Git privacy audit scanned 238 historical blobs and found no matches to the checked credential patterns or current configured keys. It found a populated SQLite database in local commit `11da10f` with 36 customer rows and 67 contact rows. An older snapshot contained no populated customer tables. The private database was removed from tracking and verified byte-for-byte on disk afterward. No push or history rewrite was performed. Resolve the populated historical object before publishing.
+
+The pilot participant, matched human baseline, outside tester observations, and course-site publication remain pending.
+
+The deployed build remains at [the assigned ngrok HTTPS URL](https://perky-overnight-enlisted.ngrok-free.dev/). A final Express restart preserved the approved and exported revision, all 38 active customers, and all eight active offerings. The local response and ngrok response matched after restart. The [reviewed fictional screenshots](docs/images/overview.png) remain in the repository.
+
+Before removal at the project owner’s request, the six-page presentation and 90-second captioned backup were verified. The backup decoded in Chrome at 1280×720. The retained screenshots show the fictional audience or aggregate workspace data and were reviewed for contact details and credentials.

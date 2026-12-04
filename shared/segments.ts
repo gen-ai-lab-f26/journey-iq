@@ -68,4 +68,4 @@ export type SegmentMember = {
   id: string; name: string; reference: string; type: string; company: string | null;
   stage: CalculatedLifecycle; reasons: string[]; consent: Record<string, Consent>;
 };
-export type SegmentDetail = { segment: SegmentSummary; asO
+export type SegmentDetail = { segment: SegmentSummary; asOf: string; members: SegmentMember[] };

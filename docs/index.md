@@ -1,82 +1,57 @@
-# [Product name]
+# JourneyIQ
 
-<!-- This file is your Product Page. Replace everything in [brackets] with your own words.
-     Your page updates about a minute after you commit. Never put an API key here: this page is public. -->
+**Know your customers. Know what's next.**
 
-[One sentence: who it's for, and the job it does for them.]
-
-[See it work](#see-it-work) · [Try it](https://example.com) · [Code](https://github.com/gen-ai-lab-f26/your-repo)
-
-## Who it's for
-
-**The person:** [A real person or group you can test with before December 8.]
-
-**Today:** [How they do this job now, and what is slow, manual or broken about it.]
-
-**With [product name]:** [What changes for them in one sitting.]
+JourneyIQ helps customer-facing teams turn stored customer and catalog records into reviewed marketing campaign plans. The course pilot focuses on a marketing professional who plans personalized campaigns. **Participant and organization** [pending confirmation].
 
 ## See it work
 
-![Replace demo.png with a screenshot or GIF of your product running on a real case](demo.png)
-
-[Watch our 90-second demo video](https://example.com) (add the link before December 8)
+- [Shared fictional demo](https://perky-overnight-enlisted.ngrok-free.dev/)
+- [Repository](https://github.com/gen-ai-lab-f26/journey-iq)
 
 ## How it works
 
-1. [What goes in]
-2. [What the AI does]
-3. [What code checks, where a model on its own would slip]
-4. [Where a person reviews or approves]
-5. [What comes out]
+1. Add customers or map a CRM CSV into persistent records.
+2. Select an approved fictional audience and check its consent and offering eligibility.
+3. Generate a structured Gemini draft, review the steps, and edit the plan.
+4. Approve the current validated campaign revision and export it for manual handoff.
 
 ## Evidence
 
-Baseline: [doing it by hand, or a plain AI chat]. The full log is in [TEST_LOG.md](https://github.com/gen-ai-lab-f26/your-repo/blob/main/TEST_LOG.md).
+JourneyIQ’s proposed targets are a 50% reduction in time to a reviewed campaign plan versus plain AI chat and zero invalid offering recommendations. A matched human baseline is [pending]. Outside-user observations are [pending]. Developer checks have verified CSV compatibility, shared persistence, structured generation, and deterministic consent and offering checks. During testing, a flexible CSV mapper replaced exact template-header matching and was retested with CRM-style fixtures.
 
-| Check | Baseline | [Product name] |
-| --- | --- | --- |
-| [Check 1] | [Pass or fail] | [Pass or fail] |
-| [Check 2] | [Pass or fail] | [Pass or fail] |
-| [Check 3] | [Pass or fail] | [Pass or fail] |
-| [Check 4] | [Pass or fail] | [Pass or fail] |
-| [Check 5, meant to break it] | [Pass or fail] | [Pass or fail] |
+## Costs and scope
+
+The preliminary expected estimate for 50 users is **$7.83 per month** assuming 10 successful drafts per user per month and one small service with 1 GB of persistent storage. The prototype uses a confirmed Free-tier Gemini project. The estimate uses a small measured token sample and does not establish 50-user capacity.
+
+The current app supports a shared fictional CRM workspace and produces plans for human review. [Pilot readiness decision after outside testing.]
 
 ### Outside testers
 
-[What two or three people outside your team did when you handed it over without coaching, and where they got stuck.]
+[Uncoached sessions and observations pending.]
 
 ### What broke, and what we changed
 
-[One real failure, how you found it, and the fix.]
-
-## What it costs
-
-**Per run:** [$0.00], measured by [how you measured it].
-
-**At 50 users:** [Your estimate for a week of real use.]
+The first importer required exact template headers. JourneyIQ now previews inferred column mappings and lets operators correct them. Synthetic CRM exports with different headers and quoted values passed retesting.
 
 ## Our call
 
-**[Ready for real users / Needs another round / Stop here]**
-
-[Two or three sentences on why, pointing to your evidence.]
+Proceed with a supervised fictional-workspace evaluation. [Readiness decision after the matched baseline and outside sessions.]
 
 ## Build log
 
 ### Ideation & build studio · November 24
 
-[Your initial idea, repo setup, what you started building, and what you learned in class.]
+[Team entry pending.]
 
 ### Build studio · December 1
 
-[What changed, and what your outside testers found.]
+[Team entry pending.]
 
 ### Final demo · December 8
 
-[What shipped, and what you would do next.]
+[Live presentation, backup recording link, and final decision.]
 
 ## Who did what
 
-[Name: what they owned. One line each.]
-
-Models and tools used: [List them.]
+**Team:** Mannat Gautam and Jiya Desai. [Confirm individual contributions before publishing.]

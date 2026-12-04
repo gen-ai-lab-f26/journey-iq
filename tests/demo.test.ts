@@ -25,6 +25,7 @@ test('team workspace opens directly on loopback and gates remote access with pri
     await mkdir(join(directory,'assets'));
     await writeFile(join(directory,'index.html'),'<html lang="en"><script src="/assets/test.js"></script></html>');
     await writeFile(join(directory,'assets/test.js'),'console.log("fixture")');
+    await writeFile(join(directory,'assets/index-abcdefgh.js'),'console.log("cache fixture");\n'.repeat(500));
     await writeFile(join(directory,'assets/test.js.map'),'{}');
     seedFictionalWorkspace(db);
     assert.throws(()=>createDemoApp(db,config,directory));
@@ -58,6 +59,10 @@ test('team workspace opens directly on loopback and gates remote access with pri
     };
     assert.match((await call('local','/')).text,/data-shared-demo="true"/);
     assert.equal((await call('local','/api/health')).status,200);
+    assert.equal((await call('local','/api/health')).headers['cache-control'],'no-store');
+    const asset=await call('local','/assets/index-abcdefgh.js','GET',undefined,undefined,{'Accept-Encoding':'br'});
+    assert.equal(asset.headers['content-encoding'],'br');
+    assert.equal(asset.headers['cache-control'],'public, max-age=31536000, immutable');
     assert.match((await call('tunnel','/')).text,/Use your private team access link/);
     assert.equal((await call('tunnel','/login')).status,404);
     for(const endpoint of ['/api/health','/api/customers','/api/workspace/overview','/api/segments','/api/offerings','/API/health']) {
@@ -128,6 +133,21 @@ test('team workspace opens directly on loopback and gates remote access with pri
     assert.equal((await call('tunnel',route,'PUT',{...payload,revision:edgeRevision},undefined,{...edgeHeaders,Origin:'https://other.example'})).status,403);
     assert.equal((await call('tunnel',route,'PUT',{...payload,revision:edgeRevision,firstName:'Fictional edge edit'},undefined,edgeHeaders)).status,200);
     assert.equal(JSON.parse((await call('local',route)).text).data.customer.firstName,'Fictional edge edit');
+    app=createDemoApp(db,{...config,edgeOriginHost,publicEditing:true},directory,localAddress.port);
+    assert.match((await call('tunnel','/','GET',undefined,undefined,edgeHeaders)).text,/data-public-workspace="true"/);
+    assert.equal((await call('tunnel','/api/ai/journeys/generate','POST',{},undefined,edgeHeaders)).status,403);
+    assert.equal((await call('tunnel','/api/customers','POST',{reference:'PUBLIC-FIXTURE',firstName:'Public fixture'},undefined,edgeHeaders)).status,201);
+    app=createDemoApp(db,{...config,edgeOriginHost,publicEditing:true,aiUnlockEnabled:true},directory,localAddress.port);
+    assert.equal((await call('tunnel','/api/ai/journeys/generate','POST',{},undefined,edgeHeaders)).status,403);
+    for(const account of [a,b]) {
+      const unlocked=await call('tunnel','/api/ai/access','POST',{code:account.code},undefined,edgeHeaders);
+      assert.equal(unlocked.status,204);
+      const cookie=unlocked.headers['set-cookie']![0].split(';',1)[0];
+      assert.match(cookie,/^__Host-journeyiq_ai=/);
+      const access=await call('tunnel','/api/ai/access','GET',undefined,cookie,edgeHeaders);
+      assert.equal(JSON.parse(access.text).data.unlocked,true);
+      assert.equal((await call('tunnel','/api/ai/journeys/generate','POST',{},cookie,edgeHeaders)).status,400);
+    }
   } finally {
     await Promise.all([local,tunnel].filter(server=>server.listening).map(server=>new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()))));
     db.close();

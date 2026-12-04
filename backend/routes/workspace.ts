@@ -48,12 +48,18 @@ export function createWorkspaceRouter(database: DatabaseSync) {
           .map(segment=>[segment.id.slice(9) as Behavior,segment.count]));
         if (includes('segments','journeys')) view.segments = summary.map(({id,name})=>({id,name}));
       }
-      if (includes('campaigns', 'analytics')) view.campaigns = database.prepare(`
+      if (includes('campaigns', 'analytics', 'overview')) view.campaigns = database.prepare(`
         SELECT c.id, c.name, CASE WHEN c.archived_at IS NOT NULL THEN 'archived'
-          ELSE coalesce((SELECT r.status FROM campaign_revisions r
+          ELSE coalesce((SELECT p.status FROM campaign_plans p WHERE p.workspace_id=c.workspace_id AND p.campaign_id=c.id ORDER BY p.revision DESC LIMIT 1),(SELECT r.status FROM campaign_revisions r
             WHERE r.workspace_id = c.workspace_id AND r.campaign_id = c.id ORDER BY r.revision DESC LIMIT 1), 'draft') END AS status
-        FROM campaigns c WHERE c.workspace_id = ? ORDER BY c.created_at DESC, c.id
+        FROM campaigns c WHERE c.workspace_id = ? AND c.deleted_at IS NULL ORDER BY c.created_at DESC, c.id
       `).all(id) as WorkspaceView['campaigns'];
+      if (includes('overview')) {
+        const counts=database.prepare(`SELECT count(*) AS total,count(*) FILTER (WHERE available=1 AND discontinued=0
+          AND (kind<>'physical' OR inventory IS NULL OR inventory>0)) AS available
+          FROM offerings WHERE workspace_id=? AND archived_at IS NULL`).get(id);
+        view.catalog={total:Number(counts?.total??0),available:Number(counts?.available??0)};
+      }
       if (includes('overview')) view.activity = database.prepare(`
         SELECT id, replace(event_type, '_', ' ') AS label, occurred_at AS time
         FROM activity_history WHERE workspace_id = ? ORDER BY occurred_at DESC, id LIMIT 5
@@ -71,7 +77,7 @@ export function createWorkspaceRouter(database: DatabaseSync) {
           UNION ALL SELECT currency, amount_minor FROM customer_transactions WHERE workspace_id = ?
         ) GROUP BY currency ORDER BY currency
       `).all(id, id) as WorkspaceView['revenue'];
-      if (includes('overview')) view.journeys = Number(database.prepare('SELECT (SELECT count(*) FROM journeys WHERE workspace_id = ?) + (SELECT count(*) FROM ai_journey_drafts WHERE workspace_id = ?) AS total').get(id,id)?.total);
+      if (includes('overview')) view.journeys = Number(database.prepare('SELECT (SELECT count(*) FROM journeys WHERE workspace_id = ?) + (SELECT count(*) FROM ai_journey_drafts WHERE workspace_id = ? AND archived_at IS NULL) AS total').get(id,id)?.total);
     }
     const body: ApiResponse<WorkspaceView> = { ok: true, data: view };
     response.json(body);

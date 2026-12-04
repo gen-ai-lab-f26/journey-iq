@@ -40,6 +40,8 @@ export function Overview({ data, connected }: { data: WorkspaceView; connected: 
     { label: 'Inactive customers', value: inactive, icon: Users },
     { label: 'High-value customers', value: highValue, icon: CircleDollarSign },
     { label: 'Saved journeys', value: data.journeys, icon: Route },
+    { label: 'Catalog offerings', value: data.catalog?.total ?? 0, icon: Boxes },
+    { label: 'Available offerings', value: data.catalog?.available ?? 0, icon: Boxes },
   ];
   return <>
     <Heading title="Overview" detail="Monitor customer health and engagement activity." actions={<Badge tone={connected ? 'green' : 'neutral'}>{connected ? 'API and database connected' : connected === null ? 'Checking connection' : 'Connection check failed'}</Badge>} />
@@ -47,6 +49,7 @@ export function Overview({ data, connected }: { data: WorkspaceView; connected: 
     <div className="dashboard-grid">
       <Card title="Customer growth" detail="Customer records added by month"><GrowthChart data={data} /></Card>
       <Card title="Lifecycle distribution" detail="Calculated lifecycle stages"><LifecycleDistribution data={data} /></Card>
+      <Card title="Campaign statuses">{data.campaigns.length?<ul className="simple-list">{[...new Set(data.campaigns.map(item=>item.status))].map(status=><li key={status}>{status.replaceAll('_',' ')} <strong>{data.campaigns.filter(item=>item.status===status).length}</strong></li>)}</ul>:<Empty title="No campaigns yet" detail="Campaign statuses appear after creation."/>}</Card>
       <Card title="Recent activity">{data.activity.length ? <ul className="activity-list">{data.activity.map(event => <li key={event.id}><Activity size={16} aria-hidden="true" /><span>{event.label}</span><time>{event.time}</time></li>)}</ul> :
         <Empty title="No activity recorded" detail="Workspace activity will appear here when it is recorded." />}</Card>
       <Card title="JourneyIQ Intelligence" detail="Rule-based engagement opportunities">
@@ -57,17 +60,13 @@ export function Overview({ data, connected }: { data: WorkspaceView; connected: 
         </ul> : <Empty title="No lifecycle alerts" detail="Opportunities appear when customers meet the configured rules."/>}
       </Card>
     </div>
-    <Card title="Quick actions"><div className="actions"><Link className="button" to="/customers"><Users size={16} /> Browse customers</Link><Link className="button" to="/offerings"><Boxes size={16} /> View catalog</Link><Link className="button" to="/journeys"><Route size={16} /> Open Journey Builder</Link></div></Card>
+    <Card title="Quick actions"><div className="actions">
+      <Link className="button" to="/customers" state={{action:'add'}}><Users size={16}/> Add customer</Link>
+      <Link className="button" to="/customers" state={{action:'import'}}>Import customers</Link>
+      <Link className="button" to="/segments" state={{action:'add'}}>Create segment</Link>
+      <Link className="button" to="/offerings" state={{action:'add'}}><Boxes size={16}/> Add offering</Link>
+      <Link className="button" to="/journeys"><Route size={16}/> Generate journey</Link>
+      <Link className="button" to="/campaigns">Review campaigns</Link>
+    </div></Card>
   </>;
-}
-
-export function Analytics({ data }: { data: WorkspaceView }) {
-  return <><Heading title="Analytics" detail="Explore recorded customer and business metrics." /><div className="dashboard-grid">
-    <Card title="Customer growth" detail="Customer records added by month"><GrowthChart data={data} /></Card>
-    <Card title="Lifecycle distribution"><LifecycleDistribution data={data} /></Card>
-    <Card title="Recorded revenue" detail="Completed purchases, grouped by currency">
-      {data.revenue.length ? <div className="metric-value"><Revenue data={data} /></div> : <Empty title="No completed purchases" detail="Recorded revenue appears after completed purchase data is available." />}
-    </Card>
-    <Card title="Campaign statuses">{data.campaigns.length ? <ul className="simple-list">{Object.entries(data.campaigns.reduce<Record<string, number>>((counts, item) => ({ ...counts, [item.status]: (counts[item.status] ?? 0) + 1 }), {})).map(([status, count]) => <li key={status}>{status.replaceAll('_', ' ')} <strong>{count}</strong></li>)}</ul> : <Empty title="No campaign history" detail="Saved campaigns will populate this breakdown." />}</Card>
-  </div></>;
 }

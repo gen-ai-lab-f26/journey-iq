@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { Router, json } from 'express';
+import { Router, json, type RequestHandler } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import type { JourneyDraft } from '../../shared/journeys.ts';
+import type { JourneyDraft, JourneyStep, JourneyTarget, JourneyRequest } from '../../shared/journeys.ts';
+import { audienceContext, prepareCrmContext } from '../src/ai/crm-context.ts';
 import { prepareFictionalContext } from '../src/ai/context.ts';
 import type { JourneyProvider, TokenUsage } from '../src/ai/provider.ts';
 import { readJourneyRequest, validateJourney } from '../src/ai/schema.ts';
@@ -23,22 +24,103 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
     next();
   });
   router.get('/ai/journeys', validateEmptyRequest, (_request, response) => {
-    const rows = db.prepare('SELECT draft_json FROM ai_journey_drafts WHERE workspace_id=? ORDER BY created_at DESC, rowid DESC LIMIT 20').all(workspaceId());
+    const rows = db.prepare('SELECT draft_json FROM ai_journey_drafts WHERE workspace_id=? AND archived_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 20').all(workspaceId());
     response.json({ ok: true, data: rows.map(row => JSON.parse(String(row.draft_json))) });
   });
-  const parseJson = json({ limit: '2kb' });
-  router.post('/ai/journeys/generate', (request, response, next) => {
+  router.get('/ai/journeys/audience', (request,response) => {
+    const {type,id}=request.query;
+    if ((type!=='customer' && type!=='segment') || typeof id!=='string' || !/^[\w-]{1,100}$/.test(id) || Object.keys(request.query).length!==2) {
+      throw new ApiError(400,'AI_INVALID_AUDIENCE','Select a customer or segment.');
+    }
+    response.json({ok:true,data:audienceContext(db,workspaceId(),{type,id} as JourneyTarget).summary});
+  });
+  const findDraft=(workspace:string,id:string)=>{
+    const row=db.prepare('SELECT draft_json,revision FROM ai_journey_drafts WHERE workspace_id=? AND id=? AND archived_at IS NULL').get(workspace,id);
+    if (!row) throw new ApiError(404,'AI_DRAFT_NOT_FOUND','This draft is no longer available.');
+    return {...JSON.parse(String(row.draft_json)),revision:Number(row.revision)} as JourneyDraft;
+  };
+  const plainSteps=(draft:JourneyDraft):JourneyStep[]=>draft.steps.map(({id,number,validation,...step})=>{
+    void id; void number; void validation;
+    return step;
+  });
+  const content=(draft:JourneyDraft,steps:JourneyStep[])=>({
+    title:draft.title,objective:draft.objective,audienceSummary:draft.audienceSummary,insights:draft.insights,
+    strategy:draft.strategy,nextAction:draft.nextAction,steps,assumptions:draft.assumptions,
+    missingInformation:draft.missingInformation,warnings:draft.warnings,
+  });
+  const parseJson = json({ limit: '10kb' });
+  const readJson: RequestHandler = (request, response, next) => {
     parseJson(request, response, error => {
       if (error) next(new ApiError(error.status === 413 ? 413 : 400,'AI_INVALID_INPUT','Provide a valid, small JSON request.'));
       else next();
     });
-  }, async (request, response) => {
+  };
+  router.put('/ai/journeys/:id',readJson,(request,response)=>{
+    const workspace=workspaceId();
+    const {id}=request.params;
+    if(typeof id!=='string') throw new ApiError(400,'AI_INVALID_EDIT','Select a draft to edit.');
+    const stored=findDraft(workspace,id);
+    if (!stored.configuration?.audience) throw new ApiError(422,'AI_LEGACY_DRAFT','Previous fictional previews can be viewed. Generate a new CRM draft to edit.');
+    const body=request.body;
+    if (!body || body.revision!==stored.revision) throw new ApiError(409,'AI_STALE_DRAFT','This draft changed. Reopen it before saving.');
+    if (!Array.isArray(body.steps) || !body.steps.length || body.steps.length>5) throw new ApiError(422,'AI_INVALID_EDIT','Keep at least one step.');
+    const steps=body.steps.map((edit:unknown)=>{
+      if (!edit || typeof edit!=='object' || !('id' in edit) || !('day' in edit) || !('subject' in edit) || !('message' in edit) ||
+          Object.keys(edit).some(key=>!['id','day','subject','message'].includes(key))) {
+        throw new ApiError(422,'AI_INVALID_EDIT','Supply a valid step, send day, subject, and message.');
+      }
+      const step=stored.steps.find(row=>row.id===edit.id);
+      if(!step) throw new ApiError(422,'AI_INVALID_EDIT','The selected step is unavailable.');
+      return { id:step.id,day:edit.day,subject:edit.subject,message:edit.message };
+    }) as {id:string;day:number;subject:string;message:string}[];
+    if (new Set(steps.map(step=>step.id)).size!==steps.length) throw new ApiError(422,'AI_INVALID_EDIT','A step can only be saved once.');
+    const updated=steps.map(edit=>({...plainSteps(stored)[stored.steps.findIndex(step=>step.id===edit.id)],day:edit.day,subject:edit.subject,message:edit.message}));
+    const current=prepareCrmContext(db,workspace,stored.configuration);
+    const valid=validateJourney(JSON.stringify(content(stored,updated)),stored.configuration,current.eligible,current.minimumGap,true);
+    const draft:JourneyDraft={...stored,revision:(stored.revision??1)+1,
+      steps:valid.steps.map((step,index)=>({...step,id:steps[index].id,number:index+1,validation:'requires-human-review'}))};
+    db.prepare('UPDATE ai_journey_drafts SET draft_json=?,revision=? WHERE workspace_id=? AND id=?')
+      .run(JSON.stringify(draft),draft.revision!,workspace,draft.id);
+    response.json({ok:true,data:draft});
+  });
+  router.post('/ai/journeys/:id/:action',readJson,(request,response)=>{
+    const {id,action}=request.params;
+    if(typeof id!=='string') throw new ApiError(400,'AI_INVALID_EDIT','Select a valid draft.');
+    const workspace=workspaceId();
+    const result=atomic(db,()=>{
+      const stored=findDraft(workspace,id);
+      if(request.body?.revision!==stored.revision) throw new ApiError(409,'AI_STALE_DRAFT','Reopen the current draft.');
+      if(action==='archive' && request.body?.confirm===true) {
+        db.prepare('UPDATE ai_journey_drafts SET archived_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?').run(workspace,id);
+        return {id,archived:true};
+      }
+      if(action!=='duplicate' || !stored.configuration?.audience) throw new ApiError(422,'AI_INVALID_EDIT','This draft action is unavailable.');
+      const current=prepareCrmContext(db,workspace,stored.configuration);
+      validateJourney(JSON.stringify(content(stored,plainSteps(stored))),stored.configuration,current.eligible,current.minimumGap,true);
+      const draft={...stored,id:randomUUID(),title:stored.title.slice(0,380)+' (copy)',revision:1};
+      const requestId=randomUUID();
+      db.prepare(`INSERT INTO ai_journey_requests (workspace_id,id,fingerprint,provider,model,started_at,status)
+        VALUES (?,?,'manual-copy',?,'local-copy',?,'copied')`).run(workspace,requestId,draft.provider,Date.now());
+      db.prepare('INSERT INTO ai_journey_drafts (workspace_id,id,request_id,draft_json) VALUES (?,?,?,?)')
+        .run(workspace,draft.id,requestId,JSON.stringify(draft));
+      return draft;
+    });
+    response.json({ok:true,data:result});
+  });
+  router.post('/ai/journeys/generate',readJson,async (request, response) => {
     if (Object.keys(request.query).length) throw new ApiError(400, 'AI_INVALID_INPUT', 'Query parameters are unsupported.');
-    const input = readJourneyRequest(request.body);
+    const supplied=readJourneyRequest(request.body);
+    const workspace = workspaceId();
+    const base=supplied.regenerate ? findDraft(workspace,supplied.regenerate.draftId) : undefined;
+    const stepIndex=base?.steps.findIndex(row=>row.id===supplied.regenerate?.stepId);
+    if (base && (!base.configuration?.audience || base.revision!==supplied.regenerate?.revision || stepIndex===undefined || stepIndex<0)) {
+      throw new ApiError(409,'AI_STALE_DRAFT','Reopen the latest draft before regenerating this step.');
+    }
+    const input:JourneyRequest=base?.configuration ? {...base.configuration,regenerate:supplied.regenerate} : supplied;
+    const {regenerate,...configuration}=input;
     const id = request.get('Idempotency-Key');
     if (!id || !/^[\da-f-]{36}$/i.test(id)) throw new ApiError(400, 'AI_REQUEST_ID', 'A generation request ID is required.');
-    const workspace = workspaceId();
-    const fingerprint = createHash('sha256').update(JSON.stringify([input.scenario, input.objective, input.channel, input.duration, input.tone])).digest('hex');
+    const fingerprint = createHash('sha256').update(JSON.stringify([input.scenario,input.objective,input.channel,input.duration,input.tone,input.audience?.type,input.audience?.id,input.frequency,input.instruction,regenerate?.draftId,regenerate?.stepId])).digest('hex');
     const existing = db.prepare(`SELECT r.fingerprint,d.draft_json FROM ai_journey_requests r LEFT JOIN ai_journey_drafts d
       ON d.workspace_id=r.workspace_id AND d.request_id=r.id WHERE r.workspace_id=? AND r.id=?`).get(workspace,id);
     if (existing) {
@@ -49,12 +131,13 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
       throw new ApiError(409, 'AI_DUPLICATE', 'This generation request has already been used.');
     }
     provider.check();
-    const context = prepareFictionalContext(input);
+    const crm=input.audience || provider.name==='gemini' ? prepareCrmContext(db,workspace,input) : undefined;
+    const context=crm ?? prepareFictionalContext(input);
     const started = Date.now();
     atomic(db, () => {
       const counts = db.prepare(`SELECT count(*) AS day, count(*) FILTER (WHERE started_at>?) AS minute,
         count(*) FILTER (WHERE started_at>? AND (fingerprint=? OR status='pending')) AS duplicates
-        FROM ai_journey_requests WHERE workspace_id=? AND provider=? AND started_at>?`)
+        FROM ai_journey_requests WHERE workspace_id=? AND provider=? AND status<>'copied' AND started_at>?`)
         .get(started-60000,started-15000,fingerprint,workspace,provider.name,started-86400000)!;
       if (Number(counts.duplicates)) throw new ApiError(409, 'AI_DUPLICATE', 'A recent generation is already in progress or used the same settings.');
       if (Number(counts.minute) >= 2 || Number(counts.day) >= 10) throw new ApiError(429, 'AI_WORKSPACE_LIMIT', 'The shared workspace has reached its generation limit. Try again later.');
@@ -69,8 +152,17 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
       const result = await provider.generate(context.input);
       usage = result.usage;
       if (!result.text) throw new ApiError(502, result.status ?? 'AI_INCOMPLETE', 'Gemini did not return a complete draft. Try a different objective or shorter duration.');
-      const draft = validateJourney(result.text,input,context.eligible,context.minimumGap);
-      const stored: JourneyDraft = { ...draft, id: randomUUID(), provider: provider.name, scenario: 'fictional', status: 'draft',
+      const current=crm ? prepareCrmContext(db,workspace,input) : context;
+      let draft=validateJourney(result.text,input,current.eligible,current.minimumGap,Boolean(base));
+      if (base && stepIndex!==undefined && stepIndex>=0) {
+        if(findDraft(workspace,base.id).revision!==base.revision) throw new ApiError(409,'AI_STALE_DRAFT','This draft changed while Gemini was working.');
+        if(draft.steps.length!==1) throw new ApiError(502,'AI_INVALID_STRUCTURE','Gemini returned more than one replacement step.');
+        const steps=plainSteps(base);
+        steps[stepIndex]={...draft.steps[0],day:steps[stepIndex].day};
+        draft=validateJourney(JSON.stringify(content(base,steps)),input,current.eligible,current.minimumGap,true);
+      }
+      const stored: JourneyDraft = { ...draft, id: randomUUID(), provider: provider.name, scenario: 'fictional', status: 'draft', revision:1,
+        ...(crm ? {configuration,audienceName:crm.summary.name,firstName:crm.firstName,offeringLabels:crm.offeringLabels}:{}),
         humanReview: 'Verify claims, assumptions, suggested timing, factual accuracy, and marketing copy before any use.',
         steps: draft.steps.map((step,index) => ({ ...step, id: randomUUID(), number:index+1, validation:'requires-human-review' })),
       };

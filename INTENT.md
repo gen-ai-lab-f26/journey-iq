@@ -9,7 +9,7 @@ JourneyIQ serves customer-facing teams and business owners across industries and
 ## 2. Their workflow today, and with your product
 
 - **Before (hypothesis):** The operator pulls records from a CRM, spreadsheet, or commerce tool, picks an audience by hand, and drafts messages using separate business reference material. Confirm the actual workflow with the pilot user.
-- **After (planned):** Import a CSV or add customers, choose a customer or rule-based segment, select eligible offerings, generate a journey, review validation and edit the draft, then approve and export the campaign plan.
+- **After (fictional prototype):** Import a CSV or add customers, choose a customer or rule-based segment, select eligible offerings, generate a journey, review validation and edit the draft, then approve and export the campaign plan.
 
 ## 3. Your core claim
 
@@ -17,7 +17,7 @@ In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% 
 
 ## 4. Why use JourneyIQ alongside a plain AI chat?
 
-JourneyIQ retains customer and catalog records and applies repeatable segmentation rules. The Gemini draft preview uses fictional scenarios and validates structured output with deterministic rules. Real-audience generation and approval before export remain planned. Compare both workflows on the same task and inputs.
+JourneyIQ retains customer and catalog records and applies repeatable segmentation rules. The Journey Builder generates and edits Gemini drafts for approved fictional CRM audiences, using deterministic validation and revalidation. Private audiences remain outside provider access. Human approval is required before export. Compare both workflows on the same task and inputs.
 
 ## 5. Where a person checks the AI
 
@@ -25,8 +25,7 @@ The marketer verifies audience, offer, claims, message, and timing, corrects iss
 
 ## 6. What it costs
 
-- **Per run:** [unmeasured]. Measure ten representative fictional Gemini drafts through SQLite usage metadata. Report Free-tier testing separately from a commercial estimate based on published token prices.
-- **Monthly at 50 users:** AI = 50 × [runs per user per month] × [measured cost per run]. Hosting = [app, database, storage, and any usage charges for the same workload]. **Combined total:** [pending measurements and hosting quote].
+Preliminary expected commercial estimate for 50 users is **$7.83/month ($0.16 per user)** at ten drafts per user, split into $0.58 AI and $7.25 hosting and SQLite storage. Low and high estimates are $7.37 and $9.59. The current project uses Free-tier Gemini and ngrok. Five measured attempts and four successful drafts inform the estimate. The ten-run target and capacity test are pending. [Assumptions and sources](docs/costs.md)
 
 ## 7. Your first 50 users
 

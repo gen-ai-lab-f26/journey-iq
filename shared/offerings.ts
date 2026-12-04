@@ -20,4 +20,5 @@ export type CatalogDetail = {
   transactions: { id: string; customerId: string; customer: string; date: string; amount: number; currency: string; quantity: number }[];
 };
 export function currencyDigits(currency: string) {
-  return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOp
+  return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+}

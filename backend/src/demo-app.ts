@@ -2,11 +2,12 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import express, { type Request, type Response } from 'express';
+import compression from 'compression';
 import helmet from 'helmet';
 import type { DatabaseSync } from 'node:sqlite';
 import { geminiProvider, type JourneyProvider } from './ai/provider.ts';
 import { createApp } from './app.ts';
-import { validateDemoDatabase, type DemoConfig } from './demo-files.ts';
+import { localhostRunOrigin, validateDemoDatabase, type DemoConfig } from './demo-files.ts';
 
 const hour = 60 * 60 * 1000;
 const keyFor = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -61,6 +62,7 @@ export function createDemoApp(database:DatabaseSync, config:DemoConfig, buildDir
   if (!/\/assets\/[^"']+\.js/.test(index) || !index.includes('data-shared-demo')) throw new Error('Build the production frontend before starting the demo.');
   const app=express();
   app.disable('x-powered-by');
+  app.use(compression());
   app.use(helmet({referrerPolicy:{policy:'same-origin'},contentSecurityPolicy:{directives:{upgradeInsecureRequests:null}}}));
   const api=createApp(database,provider);
   const sessions=new Map<string,Session>();
@@ -86,30 +88,42 @@ export function createDemoApp(database:DatabaseSync, config:DemoConfig, buildDir
     const secure=request.socket.localPort!==localPort && Boolean(config.publicOrigin) &&
       remoteHost && forwarded==='https';
     if(!local && !secure) {reject(response,400,'INVALID_HOST','Use the HTTPS demo URL.');return;}
-    const origin=secure ? config.publicOrigin : `http://${host}`;
+    const relayOrigin=`https://${request.get('x-forwarded-host') ?? ''}`;
+    const validRelayOrigin=relayOrigin===config.ngrokOrigin || (config.publicOrigin && localhostRunOrigin.test(config.publicOrigin)
+      && localhostRunOrigin.test(relayOrigin));
+    const origin=secure && edge && config.publicEditing && validRelayOrigin ? relayOrigin : secure ? config.publicOrigin : `http://${host}`;
     if(!['GET','HEAD'].includes(request.method) && request.get('origin')!==origin) {
       reject(response,403,'INVALID_ORIGIN','Write requests must originate from the demo site.');return;
     }
-    const cookie='__Host-journeyiq_team';
+    const cookie=edge && config.publicEditing ? '__Host-journeyiq_ai' : '__Host-journeyiq_team';
     const token=request.get('cookie')?.split(';').map(item=>item.trim()).find(item=>item.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionKey=token && /^[\w-]{43}$/.test(token) ? keyFor(token) : undefined;
     const now=Date.now();
     const entry=sessionKey?sessions.get(sessionKey):undefined;
     let session: Session | undefined;
-    if(entry && entry.host===host && entry.expires>now && now-entry.touched<hour) {
+    if(entry && entry.host===origin && entry.expires>now && now-entry.touched<hour) {
       entry.touched=now;
       session=entry;
-    } else if(sessionKey && entry?.host===host) sessions.delete(sessionKey);
+    } else if(sessionKey && entry?.host===origin) sessions.delete(sessionKey);
     if(config.edgeOriginHost && /^\/team-access(?:[/.]|$)/.test(request.path)) {
       reject(response,404,'NOT_FOUND','This endpoint does not exist.');return;
     }
-    response.locals.demo={host,secure,cookie,sessionKey,session,local,edge:secure && edge};
+    response.locals.demo={host:origin,secure,cookie,sessionKey,session,local,edge:secure && edge};
     next();
   });
 
   app.get('/team-access.js',(_request,response)=>response.type('js').send(accessScript));
-  app.post('/team-access',(request,response,next)=>{
+  app.get('/api/ai/access',(_request,response)=>{
+    const { local, edge, session }=response.locals.demo;
+    if(!local && !edge && !session) {reject(response,401,'ACCESS_REQUIRED','Open the authorized workspace first.');return;}
+    response.json({ok:true,data:{unlocked:Boolean(local || session || (edge && !config.publicEditing)),
+      canUnlock:Boolean(edge && config.publicEditing && config.aiUnlockEnabled)}});
+  });
+  app.post(['/team-access','/api/ai/access'],(request,response,next)=>{
     if(!response.locals.demo.secure) {reject(response,404,'NOT_FOUND','This endpoint does not exist.');return;}
+    if(request.path==='/api/ai/access' && !(response.locals.demo.edge && config.publicEditing && config.aiUnlockEnabled)) {
+      reject(response,404,'NOT_FOUND','Gemini unlock is unavailable at this address.');return;
+    }
     const client=request.get('cf-connecting-ip') ?? 'tunnel';
     if(!allAttempts('global') || !attempts(client)) {
       response.set('Retry-After','900');reject(response,429,'RATE_LIMITED','Try again later.');return;
@@ -123,11 +137,11 @@ export function createDemoApp(database:DatabaseSync, config:DemoConfig, buildDir
     const {host,cookie,sessionKey}=response.locals.demo;
     const code=request.body?.code;
     const parts=typeof code==='string' ? /^([a-z][a-z\d-]{2,31})\.([\w-]{43})$/.exec(code) : null;
-    if(!parts) {reject(response,401,'ACCESS_REQUIRED','A current team access link is required.');return;}
+    if(!parts) {reject(response,401,'ACCESS_REQUIRED','Enter your private access code.');return;}
     const account=nodes.get(parts[1]);
     const target=account??config.accounts[0];
     const matches=timingSafeEqual(scryptSync(parts[2],target.salt,64),Buffer.from(target.hash,'hex'));
-    if(!account||!matches) {reject(response,401,'ACCESS_REQUIRED','A current team access link is required.');return;}
+    if(!account||!matches) {reject(response,401,'ACCESS_REQUIRED','This private access code is invalid.');return;}
     const now=Date.now();
     for (const [key,entry] of sessions) if(entry.expires<=now||now-entry.touched>=hour) sessions.delete(key);
     if(sessionKey) sessions.delete(sessionKey);
@@ -158,19 +172,30 @@ export function createDemoApp(database:DatabaseSync, config:DemoConfig, buildDir
     if(!isApi(request)) {next();return;}
     const account=(response.locals.demo.session as Session | undefined)?.account ?? (response.locals.demo.edge ? 'email-tunnel' : 'local');
     const aiPath=/^\/api\/(?:ai(?:\/|$)|gemini(?:\/|$)|.*\/(?:generate|regenerate)(?:\/|$))/i.test(request.path);
+    if(config.publicEditing && response.locals.demo.edge && !response.locals.demo.session && (aiPath || /^\/api\/(?:campaigns|workspace-preferences)(?:\/|$)/i.test(request.path)) && !['GET','HEAD'].includes(request.method)) {
+      reject(response,403,config.aiUnlockEnabled ? 'AI_UNLOCK_REQUIRED' : 'AI_LOCAL_ONLY',
+        config.aiUnlockEnabled ? 'Unlock Gemini with your private team code before changing journeys or campaigns.' : 'Gemini generation is available on the host Mac.');return;
+    }
     if(!apiLimit(account) || (aiPath && (!aiLimit(account)||!allAiRequests('global')))) {
       response.set('Retry-After','60');reject(response,429,'RATE_LIMITED','Too many requests. Try again in one minute.');return;
     }
     api(request,response,next);
   });
 
-  const assets=express.static(resolve(buildDirectory,'assets'),{index:false,redirect:false,dotfiles:'deny',cacheControl:false});
+  const assets=express.static(resolve(buildDirectory,'assets'),{
+    index:false,redirect:false,dotfiles:'deny',cacheControl:false,
+    setHeaders(response,file) {
+      if (/-[\w-]{8}\.[\w]+$/.test(file)) response.setHeader('Cache-Control','public, max-age=31536000, immutable');
+    },
+  });
   app.use('/assets',(request,response,next)=>{
     if(!/^\/[\w.-]+\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/i.test(request.path)) {response.status(404).end();return;}
     assets(request,response,next);
   });
   app.get(appRoute,(_request,response)=>{
-    response.type('html').send(config.edgeOriginHost ? template : index);
+    const publicPage = config.publicEditing && response.locals.demo.edge;
+    response.type('html').send(publicPage ? template.replace('<html lang="en">','<html lang="en" data-public-workspace="true">')
+      : config.edgeOriginHost ? template : index);
   });
   app.use((_request,response)=>response.status(404).type('text').send('Page not found.'));
   return app;

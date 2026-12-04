@@ -6,6 +6,8 @@ import { createWorkspaceRouter } from '../routes/workspace.ts';
 import { createCustomersRouter } from '../routes/customers.ts';
 import { createOfferingsRouter } from '../routes/offerings.ts';
 import { createSegmentsRouter } from '../routes/segments.ts';
+import { createReportingRouter } from '../routes/reporting.ts';
+import { createCampaignsRouter } from '../routes/campaigns.ts';
 import { createAiJourneysRouter } from '../routes/ai-journeys.ts';
 import type { JourneyProvider } from './ai/provider.ts';
 import { ApiError, errorHandler } from './http.ts';
@@ -20,6 +22,8 @@ export function createApp(database: DatabaseSync, aiProvider?: JourneyProvider) 
   });
   app.use('/api', createHealthRouter(database));
   app.use('/api', createWorkspaceRouter(database));
+  app.use('/api', createCampaignsRouter(database));
+  app.use('/api', createReportingRouter(database));
   app.use('/api', createCustomersRouter(database));
   app.use('/api', createOfferingsRouter(database));
   app.use('/api', createSegmentsRouter(database));
