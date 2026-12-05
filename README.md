@@ -189,15 +189,3 @@ The two teammates share a quota of two attempts per minute and ten attempts per 
 ### Git privacy blocker
 
 An earlier local commit contains a populated SQLite database. It was removed from Git tracking without deleting the local file. A later deletion does not remove earlier Git objects. Keep this branch private and refrain from pushing until the project owner and course team agree on a clean publication path. The Product Page remains local while the history is reviewed.
-
-## Course submission checklist
-
-The rubric allocates 25 points each to the user problem and product case, the working prototype and guardrails, evaluation and real-person testing, and live demonstration and clarity.
-
-- [ ] Working AI product validated with one specific, reachable user
-- [ ] Course-template GitHub repository ready for submission
-- [ ] Public GitHub Pages Product Page from [docs/index.md](docs/index.md)
-- [ ] One-page [INTENT.md](INTENT.md) with measured per-run cost and a monthly AI and hosting projection at 50 users
-- [ ] Completed [TEST_LOG.md](TEST_LOG.md) with baseline, five or more checks including an adversarial case, two to three uncoached outside testers, and a real failure fixed and retested
-- [ ] Five-minute live demo, 90-second backup video, presentation slides, and an evidence-based readiness decision
-- [x] API keys stored in environment variables
