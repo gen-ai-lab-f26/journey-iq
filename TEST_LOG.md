@@ -1,10 +1,12 @@
 # JourneyIQ test log
 
-**Five developer checks completed and passed.** Two outside-user tasks and proposed observations are documented and await participant confirmation. The human baseline and pilot confirmation remain pending. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
+**Five developer checks completed and passed.** Two NYU outside-user tasks and proposed observations are documented. Participant confirmation, matched baseline measurements, and the pilot participant’s details are unrecorded. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
 
 ## 1. Baseline
 
-**Pending.** Compare JourneyIQ with plain AI chat using the same fictional audience, catalog, constraints, and review checklist. Record the model, time to a reviewed plan, manual steps, invalid recommendations, unsupported assumptions, completeness, and edits. The proposed 50% time reduction remains a hypothesis. [Matched test protocol](docs/evaluation.md)
+**Qualitative comparison.** Plain chat requires the operator to enter CRM facts, interpret customer history, check offering eligibility and consent, and turn the response into a reviewed campaign plan. JourneyIQ reuses stored records, shows audience evidence, validates eligibility and consent, and requires human approval of the current revision before export.
+
+**Measurement gap.** Matched timings, quality scores, and manual-step counts are unrecorded. Use the same fictional inputs, constraints, and review checklist. The 50% time reduction and zero invalid recommendations are hypotheses. [Matched test protocol](docs/evaluation.md)
 
 ## 2. Checks (at least five, including one adversarial)
 
@@ -37,9 +39,9 @@ The Node integration run reported **1 passed, 0 failed**. It made no live Gemini
 | Tester | Task | Observation to confirm | Suggested improvement |
 | --- | --- | --- | --- |
 | 1 · NYU marketing student | Act as a marketing manager re-engaging inactive customers. Find a customer with no recent purchase, generate a retention journey, and review the messages and timing. | The tester may have navigated the customer records and generated a journey independently, then confused days since the last purchase with the recommended send day. | Label past activity separately from future send timing. |
-| 2 · NYU business student | Review a journey and compare its recommended offerings with the catalog. | The tester may have found the Customers page and Journey Builder easy to navigate but been unsure why some offerings were excluded. | Explain inclusion and exclusion using availability, purchase history, recorded preferences, and business rules. |
+| 2 · NYU business student | Prepare a cross-selling journey using purchase history and compare its recommended offerings with the catalog. | The tester may have found the Customers page and Journey Builder easy to navigate but been unsure why some offerings were excluded. | Explain inclusion and exclusion using availability, purchase history, recorded preferences, and business rules. |
 
-**Overall evaluation.** Timing clarity and offering eligibility explanations are the two usability issues to investigate. Confirm the observations with participants before counting either as a finding. The five completed developer checks stand on their own. The matched baseline and outside-user outcomes remain pending.
+**Overall evaluation.** Timing clarity and offering eligibility explanations are the two usability issues to investigate. Confirm the observations with participants before counting either as a finding. The five completed developer checks stand on their own. Matched measurements and confirmed outside-user outcomes are unrecorded.
 
 ## 4. One real failure, and the fix
 

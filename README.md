@@ -3,7 +3,7 @@
 > **One line:** An AI-powered CRM and customer journey intelligence platform for businesses across industries and sizes.
 
 - **Team:** Mannat Gautam and Jiya Desai
-- **Product Page:** [local source](docs/index.md) · GitHub Pages publication pending
+- **Product Page:** [Published page](https://gen-ai-lab-f26.github.io/journey-iq/) · [source](docs/index.md)
 - **Live fictional demo:** [JourneyIQ Team Workspace](https://perky-overnight-enlisted.ngrok-free.dev/)
 
 > Know your customers. Know what's next.
@@ -53,7 +53,7 @@ Create a campaign from an active saved journey. Edit and save a new revision, su
 
 Analytics reports recorded transactions separately by currency, with date filters for recorded events. Lifecycle and behavioral groups reflect current records. Settings persist business details, timezone, currency, segmentation thresholds, allowed journey channels, communication spacing, default duration, tone, and preferred export format. Any local defaults used in Gemini inputs come from controlled fields.
 
-The intended pilot participant is pending confirmation. See [INTENT.md](INTENT.md) and [APP_SPEC.md](APP_SPEC.md).
+JourneyIQ is suitable for controlled pilot testing with fictional data. The pilot participant and their actual workflow, matched baseline measurements, and participant-confirmed outside-user observations are unrecorded. See [INTENT.md](INTENT.md) and [TEST_LOG.md](TEST_LOG.md).
 
 ## Start here
 
@@ -188,4 +188,4 @@ The two teammates share a quota of two attempts per minute and ten attempts per 
 
 ### Git privacy blocker
 
-An earlier local commit contains a populated SQLite database. It was removed from Git tracking without deleting the local file. A later deletion does not remove earlier Git objects. Keep this branch private and refrain from pushing until the project owner and course team agree on a clean publication path. The Product Page remains local while the history is reviewed.
+An earlier local commit contains a populated SQLite database. It was removed from Git tracking without deleting the local file. A later deletion does not remove earlier Git objects. Keep this branch private and refrain from pushing until the project owner and course team agree on a clean publication path. The public Product Page was published from a clean branch. Keep the populated historical object out of public branches.

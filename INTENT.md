@@ -1,10 +1,10 @@
 # INTENT.md: one-page product brief
 
-**Product:** JourneyIQ · **Team:** Mannat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/ (publication pending)
+**Product:** JourneyIQ · **Team:** Mannat Gautam, Jiya Desai · **Product Page:** https://gen-ai-lab-f26.github.io/journey-iq/
 
 ## 1. Who is it for?
 
-JourneyIQ serves customer-facing teams and business owners across industries and sizes. The course pilot focuses on one reachable marketing professional who plans personalized campaigns. **Participant, organization, and session:** [pending user confirmation]. Confirm access to authorized records and a real planning task.
+JourneyIQ serves customer-facing teams and business owners across industries and sizes. The course pilot focuses on one reachable marketing professional who plans personalized campaigns. **Evidence gap:** the pilot participant, organization, and first-hand workflow are unrecorded.
 
 ## 2. Their workflow today, and with your product
 
@@ -13,7 +13,7 @@ JourneyIQ serves customer-facing teams and business owners across industries and
 
 ## 3. Your core claim
 
-In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% versus plain AI chat, with zero invalid offering recommendations in structured testing. These targets are unverified.
+In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% versus plain AI chat, with zero invalid offering recommendations in structured testing. Matched timing and quality scores are unrecorded. The [workflow comparison](TEST_LOG.md#1-baseline) is qualitative.
 
 ## 4. Why use JourneyIQ alongside a plain AI chat?
 
@@ -33,7 +33,7 @@ Start with direct introductions through university, alumni, and professional net
 
 ## 8. Not building yet
 
-Live delivery, third-party CRM integrations, multi-tenancy, enterprise authentication, billing, and complex automation.
+The prototype is suitable for controlled fictional-data pilots. Future scope includes live delivery, CRM integrations, multi-tenancy, enterprise authentication, billing, and complex automation.
 
 ## 9. Riskiest assumption
 

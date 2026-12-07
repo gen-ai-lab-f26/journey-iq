@@ -14,7 +14,7 @@ JourneyIQ helps marketing teams turn customer records and a product catalog into
 
 ## Who it’s for
 
-The target user is a marketing manager at a small business who plans retention and cross-selling campaigns. The proposed workflow today is to pull customer and purchase records from a CRM or spreadsheet, select an audience manually, check the catalog and consent, then draft messages in a separate tool. **Still to confirm:** the pilot participant, their organization, and whether this describes their actual workflow.
+The intended pilot user is a marketing manager planning retention and cross-selling campaigns. The proposed workflow starts with pulling CRM or spreadsheet records, choosing an audience, checking purchases, consent, and the catalog, and drafting in a separate tool. JourneyIQ brings those steps into one reviewed workflow. **Evidence gap:** the participant, organization, and first-hand account of their workflow and pain points are unrecorded.
 
 ## See it work
 
@@ -32,20 +32,29 @@ The demo uses fictional records. You can review saved journeys and campaigns. Ge
 
 ### Baseline against plain AI chat
 
-Use the same fictional audience, catalog, consent, objective, constraints, and review checklist for both workflows. Plain chat receives those facts in a prompt and relies on the operator to check the draft. JourneyIQ pulls the records from its workspace, validates the draft, and enforces approval before export.
+Use the same fictional audience, catalog, consent, constraints, and review checklist for both workflows. This is a qualitative comparison of the documented steps.
 
-The hypothesis is a **50% reduction** in time to a reviewed plan and zero invalid offering recommendations. **Matched human timings and quality scores are pending.** [Baseline protocol](evaluation.md#matched-baseline)
+| Step | Plain AI chat | JourneyIQ |
+| --- | --- | --- |
+| Data entry | Paste relevant CRM facts into the prompt. | Import records and select a saved customer or segment. |
+| Customer intelligence | Supply purchase history and audience context manually. | Show recorded history, consent, and missing information. |
+| Offering eligibility | Compare suggestions against the catalog and business rules. | Check eligibility before generation, approval, and export. |
+| Consent | Enter consent facts and check the suggested channel. | Block channels without verified consent for the intended recipients. |
+| Campaign preparation | Transfer the response into a plan and edit it. | Edit the generated timeline and export an approved plan. |
+| Human oversight | Review the response and decide when it is ready. | Approve the validated revision. Editing requires fresh approval. |
+
+**Measurement gap:** Matched timings, quality scores, and step counts are unrecorded. A 50% time reduction and zero invalid offering recommendations remain hypotheses. [Baseline protocol](evaluation.md#matched-baseline)
 
 ### Outside testers
 
-Both tasks and proposed observations are documented. **Participant confirmation is pending**, and dates, completion times, and direct feedback are unrecorded.
+Two NYU tasks are documented. Participant confirmation, session dates, completion times, and direct feedback are unrecorded.
 
-| Participant | Task | Observation to confirm |
-| --- | --- | --- |
-| NYU marketing student | Create a retention journey for an inactive customer. | Did the tester confuse days since the last purchase with the recommended send day? |
-| NYU business student | Review a cross-selling journey and compare recommendations with the catalog. | Was it unclear why JourneyIQ excluded some offerings? |
+| Participant | Task | Observation to confirm | Suggested improvement |
+| --- | --- | --- | --- |
+| NYU marketing student | Create a retention journey for an inactive customer. | The tester may have navigated independently but confused days since purchase with the next send day. | Label past activity and future send timing separately. |
+| NYU business student | Prepare a cross-selling journey using customer purchase history and the catalog. | The tester may have found the builder easy to navigate but been unsure why some offerings were excluded. | Explain why offerings are included or excluded. |
 
-The follow-up is to check those two points with participants before treating them as findings. [Outside testing record](https://github.com/gen-ai-lab-f26/journey-iq/blob/main/TEST_LOG.md#3-outside-testers-23-no-coaching)
+[Outside testing record](https://github.com/gen-ai-lab-f26/journey-iq/blob/main/TEST_LOG.md#3-outside-testers-23-no-coaching)
 
 ### Adversarial test — PASS
 
@@ -73,7 +82,7 @@ Start with direct introductions through university, alumni, and professional net
 
 ## Our call
 
-**Ready for supervised testing with fictional data.** The developer checks support the generation, review, and export workflow. Confirm the pilot workflow, finish the matched baseline, and verify the outside-user observations before expanding to real customer data.
+**Suitable for controlled pilot testing with fictional data.** Developer checks support generation, review, and export. The demo depends on the host services, has free-tier Gemini limits, and requires human review of claims and copy. Campaign plans export for manual handoff. Using real customer data requires a separate privacy and access review.
 
 ## Build log
 
@@ -87,11 +96,9 @@ The closest recorded milestones are the November 29 product brief drafts and the
 
 ### Final demo · December 8
 
-[Live presentation and backup recording pending.]
+Course final demo date. The backup video link is listed under See it work.
 
 ## Who did what
 
-- **Mannat Gautam** — Git history records work on the technical foundation, catalog eligibility, segmentation, and Gemini integration. [Development history](https://github.com/gen-ai-lab-f26/journey-iq/commits/main/)
-- **Jiya Desai** — Git history records the initial product brief drafts. [Product brief history](https://github.com/gen-ai-lab-f26/journey-iq/commits/main/INTENT.md)
-
-[Confirm any additional collaboration or contributions that were not captured in Git.]
+- **Mannat Gautam** developed the JourneyIQ website.
+- **Jiya Desai** modified customer records and generated journeys for those customers. Git also records her initial product brief drafts. [Product brief history](https://github.com/gen-ai-lab-f26/journey-iq/commits/main/INTENT.md)
