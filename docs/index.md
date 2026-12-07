@@ -20,7 +20,13 @@ The intended pilot user is a marketing manager planning retention and cross-sell
 
 The demo uses fictional records. You can review saved journeys and campaigns. Generating a new journey or changing a campaign requires a team unlock code. The demo stays online while the host services are running.
 
-**90-second backup video:** [Pending upload.]
+**Captioned backup demo · 1 min 26 sec**
+
+<video controls preload="none" playsinline style="width:100%;max-width:900px">
+  <source src="journeyiq-demo.mp4" type="video/mp4">
+</video>
+
+[Open the captioned demo video](journeyiq-demo.mp4).
 
 ## How it works
 
@@ -78,7 +84,7 @@ The expected estimate is about **$0.16 per user per month**. The sample is small
 
 ## First 50 users
 
-Start with direct introductions through university, alumni, and professional networks. Recruit marketers who own campaign planning and can bring an authorized task. After the pilot, seek referrals and share the demo with local business groups and marketing communities.
+The proposed first 50 users are 10 from existing contacts, 20 through NYU and professional networks, and 20 through referrals and small-business outreach. Start with marketers who plan campaigns and can bring an authorized task to a controlled pilot.
 
 ## Our call
 
