@@ -56,7 +56,14 @@ async function send<T>(path:string,options?:RequestInit,progress?:(stage:'provid
   let payload:ApiResponse<T>;
   try { payload=await response.json(); }
   catch { throw new Error('The connection ended before JourneyIQ returned a complete response. Check Saved drafts before retrying.'); }
-  if(!payload.ok) throw new Error(payload.error.message);
+  if(!payload.ok) {
+    const retryAfter=Number(response.headers.get('Retry-After'));
+    const next=payload.error.code==='AI_WORKSPACE_LIMIT' && retryAfter>0
+      ? ` Try again after ${new Date(Date.now()+retryAfter*1000).toLocaleString([],{
+        month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',
+      })}.` : '';
+    throw new Error(payload.error.message+next);
+  }
   return payload.data;
 }
 

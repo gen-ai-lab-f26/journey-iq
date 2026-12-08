@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { journeyProgressMime, type JourneyDraft, type JourneyStep, type JourneyTarget, type JourneyRequest, type JourneyProgress } from '../../shared/journeys.ts';
 import { audienceContext, prepareCrmContext } from '../src/ai/crm-context.ts';
 import { prepareFictionalContext } from '../src/ai/context.ts';
-import type { JourneyProvider, TokenUsage } from '../src/ai/provider.ts';
+import { geminiDeadlineMs, type JourneyProvider, type TokenUsage } from '../src/ai/provider.ts';
 import { readJourneyRequest, validateJourney } from '../src/ai/schema.ts';
 import { atomic, getWorkspace } from '../src/customer-store.ts';
 import { ApiError, validateEmptyRequest } from '../src/http.ts';
@@ -135,12 +135,22 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
     const context=crm ?? prepareFictionalContext(input);
     const started = Date.now();
     atomic(db, () => {
-      const counts = db.prepare(`SELECT count(*) AS day, count(*) FILTER (WHERE started_at>?) AS minute,
-        count(*) FILTER (WHERE started_at>? AND (fingerprint=? OR status='pending')) AS duplicates
+      const counts = db.prepare(`SELECT count(*) AS day, min(started_at) AS firstToday,
+        count(*) FILTER (WHERE started_at>?) AS minute, min(started_at) FILTER (WHERE started_at>?) AS firstThisMinute,
+        count(*) FILTER (WHERE (started_at>? AND fingerprint=?) OR (started_at>? AND status='pending')) AS duplicates
         FROM ai_journey_requests WHERE workspace_id=? AND provider=? AND status<>'copied' AND started_at>?`)
-        .get(started-60000,started-15000,fingerprint,workspace,provider.name,started-86400000)!;
+        .get(started-60000,started-60000,started-15000,fingerprint,started-geminiDeadlineMs-2000,workspace,provider.name,started-86400000)!;
       if (Number(counts.duplicates)) throw new ApiError(409, 'AI_DUPLICATE', 'A recent generation is already in progress or used the same settings.');
-      if (Number(counts.minute) >= 2 || Number(counts.day) >= 10) throw new ApiError(429, 'AI_WORKSPACE_LIMIT', 'The shared workspace has reached its generation limit. Try again later.');
+      const dayLimited=Number(counts.day)>=10;
+      const minuteLimited=Number(counts.minute)>=2;
+      if (dayLimited || minuteLimited) {
+        const next=Math.max(dayLimited ? Number(counts.firstToday)+86400000 : 0,
+          minuteLimited ? Number(counts.firstThisMinute)+60000 : 0);
+        response.set('Retry-After',String(Math.max(1,Math.ceil((next-started)/1000))));
+        throw new ApiError(429,'AI_WORKSPACE_LIMIT',dayLimited
+          ? 'The Team Workspace has used all 10 generation attempts for its rolling 24-hour window.'
+          : 'The Team Workspace allows two generation attempts per minute.');
+      }
       db.prepare(`INSERT INTO ai_journey_requests (workspace_id,id,fingerprint,provider,model,started_at,status)
         VALUES (?,?,?,?,?,?,'pending')`).run(workspace,id,fingerprint,provider.name,provider.model,started);
     });
@@ -152,13 +162,12 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
     };
     if (streamed) response.status(200).type(journeyProgressMime).set('Cache-Control','no-store');
     let usage: TokenUsage = {};
-    let retries=0;
     const finish = (status: string) => db.prepare(`UPDATE ai_journey_requests SET status=?,input_tokens=?,output_tokens=?,
-      thinking_tokens=?,cached_tokens=?,duration_ms=?,retries=? WHERE workspace_id=? AND id=?`).run(status,
-      usage.input ?? null, usage.output ?? null, usage.thinking ?? null, usage.cached ?? null, Date.now()-started,retries,workspace,id);
+      thinking_tokens=?,cached_tokens=?,duration_ms=? WHERE workspace_id=? AND id=?`).run(status,
+      usage.input ?? null, usage.output ?? null, usage.thinking ?? null, usage.cached ?? null, Date.now()-started,workspace,id);
     try {
       emit({stage:'provider'});
-      const result = await provider.generate(context.input,()=>{retries++;});
+      const result = await provider.generate(context.input);
       usage = result.usage;
       if (!result.text) throw new ApiError(502, result.status ?? 'AI_INCOMPLETE', 'Gemini did not return a complete draft. Try a different objective or shorter duration.');
       emit({stage:'validation'});

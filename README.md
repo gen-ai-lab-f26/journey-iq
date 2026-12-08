@@ -165,9 +165,9 @@ The AI Journey Builder uses one CRM audience form with consent, purchase and int
 Set these values in the ignored server-side `.env`:
 
 - `GEMINI_API_KEY` is the key for the unbilled Google AI Studio project.
-- `GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`, the currently supported free-tier model.
+- `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. The earlier `gemini-3.1-flash-lite` remains available through explicit configuration. Both are supported Free-tier models.
 - `GEMINI_FREE_TIER_CONFIRMED=true` enables generation after you verify the project's billing tier in Google AI Studio. Keep the project on Free tier.
-- `GEMINI_MAX_OUTPUT_TOKENS` defaults to 1800 and accepts 700 to 2500.
+- `GEMINI_MAX_OUTPUT_TOKENS` defaults to 1400 and accepts 700 to 2500.
 
 Run `npm run dev` from the original project directory to load its `.env`. For an offload-free source copy, point `JOURNEYIQ_ENV_FILE` at the absolute path of the original `.env` and run `npm run build && npm run demo:start`. Keep the same team database directory and leave Cloudflare running during Express updates. The standalone private workflow has no AI routes.
 
@@ -175,11 +175,11 @@ The provider receives a whitelist of coarse behavioral facts from the two versio
 
 For remote Gemini access, run `npm run gemini:codes` on the host and restart Express to activate the new credentials. Read the two separate reusable codes from the owner-only `gemini-access.txt` in the Team Workspace directory. Share the teammate code privately. Enter the code in the Journey Builder and reuse it after the session expires or the public URL changes. Running the command again rotates both codes.
 
-The two teammates share a quota of two attempts per minute and ten attempts per rolling day. A reused request ID returns its existing draft when available. Recent matching submissions are blocked, and provider failures require a manual retry. Quota, credential, timeout, and validation errors are reported separately. There is no mock fallback or paid-provider fallback. [Google Gemini API pricing and data handling](https://ai.google.dev/gemini-api/docs/pricing)
+The two teammates share a quota of two attempts per minute and ten attempts per rolling day. A reused request ID returns its existing draft when available. Recent matching submissions and overlapping generations are blocked. Gemini has an 18-second deadline within the relay’s 20-second idle timeout and the browser’s 30-second deadline. Provider failures require a manual retry and keep the current settings. Quota, credential, timeout, and validation errors are reported separately. There is no mock fallback or paid-provider fallback. [Google Gemini API pricing and data handling](https://ai.google.dev/gemini-api/docs/pricing)
 
 - `npm run gemini:smoke -- ai-sample-new onboarding` optionally sends one fictional generation to the locally running Team Workspace after Free-tier confirmation.
 - `npm run gemini:usage` reports token metadata, duration, status, and retries from the existing SQLite database. It makes no provider call and excludes mock results.
-- `npm run gemini:usage -- 0.25 1.50 0.025 RUNS_PER_USER HOSTING_USD` takes configurable commercial USD prices per million input, output, and cached input tokens, then the expected journeys per user per month and hosting cost. Replace the named arguments with numeric assumptions. Record ten representative successful generations with token metadata before using the estimate. The result separates AI, hosting, total, per-user, and per-journey costs. The numeric price example is Google's published standard Gemini 3.1 Flash-Lite text rate. [Published rates](https://ai.google.dev/gemini-api/docs/pricing)
+- `npm run gemini:usage -- 0.30 2.50 0.03 RUNS_PER_USER HOSTING_USD` takes configurable commercial USD prices per million input, output, and cached input tokens, then the expected journeys per user per month and hosting cost. Replace the named arguments with numeric assumptions. Record ten representative successful generations with token metadata before using the estimate. The result separates AI, hosting, total, per-user, and per-journey costs. The numeric price example is Google's published standard Gemini 3.5 Flash-Lite text rate. [Published rates](https://ai.google.dev/gemini-api/docs/pricing)
 
 ## Evaluation and submission
 

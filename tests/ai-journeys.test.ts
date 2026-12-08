@@ -54,6 +54,9 @@ test('structured drafts enforce eligible offerings, consent, spacing, timing, sh
 
 test('provider config fails closed and maps timeout, network, credential, model and quota errors', () => {
   assert.throws(() => geminiProvider({}).check(), /GEMINI_API_KEY/);
+  const freeTier = { GEMINI_API_KEY:'not-a-real-key', GEMINI_FREE_TIER_CONFIRMED:'true' };
+  assert.equal(geminiProvider(freeTier).model,'gemini-3.5-flash-lite');
+  assert.doesNotThrow(()=>geminiProvider({...freeTier,GEMINI_MODEL:'gemini-3.1-flash-lite'}).check());
   assert.throws(() => geminiProvider({ GEMINI_API_KEY:'not-a-real-key' }).check(), /Free tier/);
   assert.throws(() => geminiProvider({ GEMINI_API_KEY:'not-a-real-key', GEMINI_MODEL:'paid-only' }).check(), /supported free-tier model/);
   assert.equal(providerError({status:504}).code,'AI_TIMEOUT');
@@ -93,6 +96,14 @@ test('protected mock requests persist safe metadata and drafts, deduplicate, and
       headers:{'Content-Type':'application/json','Idempotency-Key':id,'x-test-ingress':ingress,Accept:accept},body:JSON.stringify(body)});
     assert.equal((await generate('',setup)).status,404);
     assert.equal((await generate('edge',{...setup,segmentId:'private'})).status,422);
+    const activeId=randomUUID();
+    db.prepare(`INSERT INTO ai_journey_requests (workspace_id,id,fingerprint,provider,model,started_at,status)
+      VALUES (?,?,?,?,?,?,'pending')`).run('fictional-demo',activeId,'another-request','mock','deterministic-test',Date.now()-16_000);
+    const concurrent=await generate('local',setup);
+    assert.equal(concurrent.status,409);
+    assert.equal((await concurrent.json()).error.code,'AI_DUPLICATE');
+    assert.equal(calls,0);
+    db.prepare('DELETE FROM ai_journey_requests WHERE id=?').run(activeId);
     const id=randomUUID();
     const response=await generate('local',setup,id);
     assert.equal(response.status,201);
@@ -110,7 +121,10 @@ test('protected mock requests persist safe metadata and drafts, deduplicate, and
     const events=(await streamed.text()).trim().split('\n').map(line=>JSON.parse(line));
     assert.deepEqual(events.slice(0,2),[{stage:'provider'},{stage:'validation'}]);
     assert.equal(events[2].result.data.provider,'mock');
-    assert.equal((await generate('local',{...setup,objective:'loyalty'})).status,429);
+    const limited=await generate('local',{...setup,objective:'loyalty'});
+    assert.equal(limited.status,429);
+    assert.equal((await limited.json()).error.code,'AI_WORKSPACE_LIMIT');
+    assert.ok(Number(limited.headers.get('Retry-After'))>0);
     assert.equal(calls,2);
     const rows=db.prepare('SELECT provider,model,status,input_tokens,thinking_tokens,retries FROM ai_journey_requests').all();
     assert.equal(rows.length,2);

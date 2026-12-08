@@ -81,7 +81,8 @@ export function prepareCrmContext(db:DatabaseSync,workspace:string,request:Journ
   const known=new Map(offers.map(offer=>[offer.id,safeOffers.get(offer.id)!]));
   const aliases=(ids:string[])=>ids.flatMap(id=>known.has(id)?[known.get(id)!.alias]:[]);
   const relationships=eligibility.map(member=>member.purchaseRecommendations
-    .map(row=>({complementary:aliases(row.complementary),upgrades:aliases(row.upgrades)})));
+    .map(row=>({complementary:aliases(row.complementary),upgrades:aliases(row.upgrades)}))
+    .filter(row=>row.complementary.length || row.upgrades.length));
   const eligible=new Set([...known.values()].map(offer=>offer.alias));
   const offeringLabels=Object.fromEntries(offers.map(offer=>[known.get(offer.id)!.alias,offer.name]));
   return {
