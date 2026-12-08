@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { ApiError } from '../http.ts';
 import { journeySchema } from './schema.ts';
@@ -11,13 +12,14 @@ export type JourneyProvider = {
   name: 'gemini' | 'mock';
   model: string;
   check(): void;
-  generate(input: SafeInput): Promise<{ text?: string; usage: TokenUsage; status?: string }>;
+  generate(input: SafeInput, onRetry?: () => void): Promise<{ text?: string; usage: TokenUsage; status?: string }>;
 };
 
 export function geminiProvider(env: NodeJS.ProcessEnv): JourneyProvider {
   const model = env.GEMINI_MODEL?.trim() || geminiModel;
   const key = env.GEMINI_API_KEY?.trim();
   const limit = Number(env.GEMINI_MAX_OUTPUT_TOKENS || 1800);
+  const client = key ? new GoogleGenAI({ apiKey: key, vertexai: false, httpOptions: { timeout: 12000, retryOptions: { attempts: 1 } } }) : undefined;
   const enabled = env.GEMINI_FREE_TIER_CONFIRMED === 'true';
   return {
     name: 'gemini',
@@ -28,14 +30,14 @@ export function geminiProvider(env: NodeJS.ProcessEnv): JourneyProvider {
       if (!Number.isInteger(limit) || limit < 700 || limit > 2500) throw new ApiError(503, 'AI_OUTPUT_LIMIT', 'Configure an output limit from 700 to 2500 tokens.');
       if (!enabled) throw new ApiError(503, 'AI_FREE_TIER_UNCONFIRMED', 'Confirm the API key’s project is on the Free tier before enabling Gemini.');
     },
-    async generate(input) {
+    async generate(input, onRetry) {
       const signal = AbortSignal.timeout(12000);
-      const client = new GoogleGenAI({ apiKey: key, vertexai: false, httpOptions: { timeout: 12000, retryOptions: { attempts: 1 } } });
+      if (!client) throw new ApiError(503, 'AI_KEY_MISSING', 'Add GEMINI_API_KEY to the server environment.');
       try {
         const stepOnly='stepRegeneration' in input.request && input.request.stepRegeneration;
         const schema=stepOnly ? {...journeySchema,properties:{...journeySchema.properties,
           steps:{...journeySchema.properties.steps as object,minItems:1,maxItems:1}}} : journeySchema;
-        const result = await client.models.generateContent({
+        const generate = () => client.models.generateContent({
           model, contents: JSON.stringify(input),
           config: {
             abortSignal: signal,
@@ -55,6 +57,12 @@ export function geminiProvider(env: NodeJS.ProcessEnv): JourneyProvider {
               'Use empty lists when appropriate. Timing and strategy are suggestions for review. Never imply any message has been sent.',
             ].join(' '),
           },
+        });
+        const result = await generate().catch(async error => {
+          if (providerStatus(error)!==503 || signal.aborted) throw error;
+          await delay(350, undefined, { signal });
+          onRetry?.();
+          return generate();
         });
         const usage = result.usageMetadata;
         const finish = result.candidates?.[0]?.finishReason;
@@ -76,8 +84,14 @@ export function geminiProvider(env: NodeJS.ProcessEnv): JourneyProvider {
   };
 }
 
+function providerStatus(error: unknown) {
+  return typeof error === 'object' && error && 'status' in error ? Number(error.status) : 0;
+}
+
 export function providerError(error: unknown) {
-  const status = typeof error === 'object' && error && 'status' in error ? Number(error.status) : 0;
+  const status = providerStatus(error);
+  if (status === 503) return new ApiError(503, 'AI_PROVIDER_UNAVAILABLE', 'Google Gemini is temporarily unavailable. Wait a moment, then retry manually.');
+  if (status >= 500 && status !== 504) return new ApiError(502, 'AI_PROVIDER_ERROR', 'Google Gemini returned a server error. Retry manually in a moment.');
   if ([400, 401, 403].includes(status)) return new ApiError(503, 'AI_PROVIDER_CONFIGURATION', 'Gemini rejected the request or credentials. Check the server configuration.');
   if (status === 404) return new ApiError(503, 'AI_UNSUPPORTED_MODEL', 'Gemini could not find the configured model.');
   if (status === 402 || status === 429) return new ApiError(429, 'AI_QUOTA', 'Gemini rejected the request due to quota or billing status. Check the project’s Free tier.');

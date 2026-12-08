@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { LoaderCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
 import type { ApiResponse } from '../../shared/api.ts';
-import { journeyInstructions, journeyObjectives, journeyTones, type AudienceIntelligence, type JourneyDraft, type JourneyRequest, type JourneyTarget } from '../../shared/journeys.ts';
+import { journeyInstructions, journeyObjectives, journeyProgressMime, journeyTones, offeringObjectives, type JourneyProgress, type AudienceIntelligence, type JourneyDraft, type JourneyRequest, type JourneyTarget } from '../../shared/journeys.ts';
 import type { WorkspacePreferences, WorkspaceView } from '../../shared/workspace.ts';
 import { Alert, Badge, Card, Empty, Field, Heading, enumLabel } from './ui.tsx';
 
@@ -9,16 +10,44 @@ const api='/api/ai';
 const initial:JourneyRequest={scenario:'fictional',objective:'retention',channel:'email',duration:14,tone:'helpful',frequency:3};
 type Access={unlocked:boolean;canUnlock:boolean};
 
-async function send<T>(path:string,options?:RequestInit) {
+async function send<T>(path:string,options?:RequestInit,progress?:(stage:'provider'|'validation')=>void) {
+  const timeout=AbortSignal.timeout(30000);
   let response: Response;
-  try { response=await fetch(api+path,{...options,signal:options?.signal??AbortSignal.timeout(30000)}); }
+  try { response=await fetch(api+path,{...options,signal:options?.signal ? AbortSignal.any([options.signal,timeout]) : timeout}); }
   catch (error) {
     if (options?.signal?.aborted) throw error;
-    throw new Error(error instanceof DOMException && error.name==='TimeoutError'
+    throw new Error(timeout.aborted
       ? 'The connection timed out. Check Saved drafts before submitting again.'
       : 'The site could not reach JourneyIQ. Reopen the current public link or try localhost.');
   }
   if (response.status===204) return undefined as T;
+  if (progress && response.headers.get('content-type')?.includes(journeyProgressMime) && response.body) {
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer='';
+    try {
+      while(true) {
+        const {value,done}=await reader.read();
+        if(done) break;
+        buffer+=value;
+        let newline=buffer.indexOf('\n');
+        while(newline>=0) {
+          const event=JSON.parse(buffer.slice(0,newline)) as JourneyProgress;
+          buffer=buffer.slice(newline+1);
+          if('stage' in event) progress(event.stage);
+          else if(event.result.ok) return event.result.data as T;
+          else throw new Error(event.result.error.message);
+          newline=buffer.indexOf('\n');
+        }
+      }
+    } catch(error) {
+      if(timeout.aborted) throw new Error('Generation timed out. Check Saved drafts before retrying manually.');
+      if(error instanceof SyntaxError || error instanceof TypeError) throw new Error('The generation connection ended early. Check Saved drafts before retrying manually.');
+      throw error;
+    } finally {
+      await reader.cancel().catch(()=>{});
+    }
+    throw new Error('Generation ended without returning a result. Check Saved drafts before retrying.');
+  }
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new Error(response.status>=500
       ? `The shared tunnel or app server returned HTTP ${response.status}. Try localhost or refresh the current link.`
@@ -40,7 +69,11 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
   const [params]=useSearchParams();
   const [audience,setAudience]=useState<JourneyTarget>({type:params.has('segment')?'segment':'customer',id:params.get('segment')??''});
   const [settings,setSettings]=useState(initial);
-  const [intelligence,setIntelligence]=useState<AudienceIntelligence>();
+  const [audienceInfo,setAudienceInfo]=useState<{target:JourneyTarget;details:AudienceIntelligence}>();
+  const intelligence=audienceInfo?.target===audience ? audienceInfo.details : undefined;
+  const [progress,setProgress]=useState('Checking audience and campaign requirements…');
+  const [elapsed,setElapsed]=useState(0);
+  const [generationFailed,setGenerationFailed]=useState(false);
   const [audienceError,setAudienceError]=useState('');
   const [access,setAccess]=useState<Access>();
   const [code,setCode]=useState('');
@@ -66,13 +99,28 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
-    setIntelligence(undefined);
-    setAudienceError('');
-    if(audience.id) void send<AudienceIntelligence>('/journeys/audience?'+new URLSearchParams(audience),{signal:controller.signal})
-      .then(result=>{if(!controller.signal.aborted)setIntelligence(result);})
-      .catch(problem=>{if(!controller.signal.aborted)setAudienceError(errorText(problem));});
-    return ()=>controller.abort();
+    let request:AbortController|undefined;
+    const refresh=()=>{
+      request?.abort();
+      const current=new AbortController();
+      request=current;
+      setAudienceError('');
+      setAudienceInfo(undefined);
+      if(audience.id) void send<AudienceIntelligence>('/journeys/audience?'+new URLSearchParams(audience),{signal:current.signal})
+        .then(details=>{if(!current.signal.aborted)setAudienceInfo({target:audience,details});})
+        .catch(problem=>{if(!current.signal.aborted)setAudienceError(errorText(problem));});
+    };
+    refresh();
+    window.addEventListener('focus',refresh,{signal:controller.signal});
+    return ()=>{request?.abort();controller.abort();};
   },[audience]);
+
+  useEffect(()=>{
+    if(active!=='generate') return;
+    const started=performance.now();
+    const timer=window.setInterval(()=>setElapsed(Math.floor((performance.now()-started)/1000)),250);
+    return ()=>window.clearInterval(timer);
+  },[active]);
 
   const updateDraft=(saved:JourneyDraft)=>{
     setDraft(saved); setPrevious(false); setDirty(false);
@@ -82,12 +130,20 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
     if(lock.current) return;
     lock.current=true;setActive(action);setError('');setStatus('');
     try { await operation(); }
-    catch(problem) { setError(errorText(problem)); }
+    catch(problem) { setError(errorText(problem)); if(action==='generate') setGenerationFailed(true); }
     finally { lock.current=false;setActive(undefined); }
   }
   const generate=(input:JourneyRequest)=>run('generate',async()=>{
     setPrevious(Boolean(draft));
-    const saved=await send<JourneyDraft>('/journeys/generate',json('POST',input,crypto.randomUUID()));
+    setElapsed(0);
+    setGenerationFailed(false);
+    setProgress('Checking audience and campaign requirements…');
+    const request=json('POST',input,crypto.randomUUID());
+    const headers=new Headers(request.headers);
+    headers.set('Accept',journeyProgressMime);
+    const saved=await send<JourneyDraft>('/journeys/generate',{...request,headers},stage=>{
+      setProgress(stage==='provider'?'Waiting for Gemini to draft the journey…':'Validating recommendations and saving the draft…');
+    });
     updateDraft(saved);
     setStatus(input.regenerate?'Replacement saved as a new draft.':'Journey generated and saved as a draft.');
   });
@@ -100,7 +156,26 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
     setDraft(value=>value && {...value,steps:value.steps.map(step=>step.id===id?{...step,...edit}:step)});
     setDirty(true);
   };
-  const canGenerate=Boolean(access?.unlocked && intelligence?.approved && intelligence.permittedChannels.includes(settings.channel));
+  const audienceHref=audience.type==='customer'?`/customers/${audience.id}`:`/segments/${audience.id}`;
+  const gap=intelligence?.minimumGap??3;
+  const validDuration=Number.isInteger(settings.duration)&&settings.duration>=7&&settings.duration<=30;
+  const frequency=settings.frequency??NaN;
+  const validFrequency=Number.isInteger(frequency)&&frequency>=gap&&frequency<settings.duration;
+  const needsOffering=offeringObjectives.includes(settings.objective);
+  const consented=intelligence?.consentedChannels?.includes(settings.channel)??intelligence?.permittedChannels.includes(settings.channel);
+  const permitted=intelligence?.permittedChannels.includes(settings.channel);
+  const audiencePending=audience.id && !intelligence && !audienceError;
+  const audienceHint=audiencePending?'Checking audience information…':audienceError?'Reopen the page or choose the audience again.':'Select an audience first.';
+  const readiness=[
+    {label:'Customer or segment selected',ready:Boolean(audience.id),hint:'Choose a customer or segment above.'},
+    {label:'Audience approved for AI generation',ready:intelligence?.approved,hint:intelligence?'Choose an approved AI sample customer or a segment made entirely of approved AI samples.':audienceHint,href:audience.id?audienceHref:undefined,link:'Open audience'},
+    {label:'Marketing consent verified',ready:consented,hint:intelligence?`Every audience member needs recorded ${enumLabel(settings.channel)} consent. Select a consented channel or review their consent records.`:audienceHint,href:audience.id?audienceHref:undefined,link:'Review audience'},
+    {label:'Communication channel permitted',ready:permitted,hint:intelligence?'Choose a channel enabled in workspace settings with consent for every member.':audienceHint,href:'/settings',link:'Open settings'},
+    {label:'Eligible offerings approved for Gemini',ready:Boolean(intelligence?.generationOffers.length)||!needsOffering,hint:'This objective requires an eligible, approved sample offering. Check availability and eligibility or choose a different objective.',note:!needsOffering&&!intelligence?.generationOffers.length?'Optional for this objective.':undefined,href:'/offerings',link:'Open catalog'},
+    {label:'Required campaign settings completed',ready:validDuration&&validFrequency,hint:validDuration?`Enter a minimum gap from ${gap} to ${settings.duration-1} days, or increase the duration to fit it.`:'Enter a journey duration from 7 to 30 days.'},
+    {label:'Gemini access unlocked',ready:access?.unlocked,hint:access?.canUnlock?'Enter your team code in Unlock Gemini above.':access?'Open the Team Workspace from localhost or ask a teammate for access.':'Wait for the access check or reload this page.'},
+  ];
+  const canGenerate=readiness.every(item=>item.ready);
   const editAllowed=Boolean(access?.unlocked && draft?.configuration?.audience && draft.revision);
   const title=draft?.configuration?.audience ? 'Journey timeline' : 'Saved fictional preview';
   const personalize=(value:string)=>value.replaceAll('{{first_name}}',draft?.firstName || 'there');
@@ -120,7 +195,7 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
         </form>
       </Card>}
       <Card title="Journey configuration">
-        <form onSubmit={event=>{event.preventDefault();void generate({...settings,audience});}}>
+        <form onSubmit={event=>{event.preventDefault();if(canGenerate) void generate({...settings,audience});}}>
           <div className="form-grid">
             <Field label="Audience type"><select className="field" value={audience.type} onChange={event=>setAudience({type:event.target.value as JourneyTarget['type'],id:''})}>
               <option value="customer">Individual customer</option><option value="segment">Customer segment</option>
@@ -139,7 +214,7 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
             <Field label="Brand tone"><select className="field" value={settings.tone} onChange={event=>setSettings({...settings,tone:event.target.value as JourneyRequest['tone']})}>
               {journeyTones.map(value=><option value={value} key={value}>{enumLabel(value)}</option>)}
             </select></Field>
-            <Field label="Minimum days between messages"><input className="field" type="number" required min={intelligence?.minimumGap??3} max={Math.max(3,settings.duration-1)} value={settings.frequency||''} onChange={event=>setSettings({...settings,frequency:event.target.valueAsNumber})}/></Field>
+            <Field label="Minimum days between messages"><input className="field" type="number" required min={intelligence?.minimumGap??3} max={settings.duration-1} value={settings.frequency||''} onChange={event=>setSettings({...settings,frequency:event.target.valueAsNumber})}/></Field>
             <Field label="Optional business instruction"><select className="field" value={settings.instruction??''} onChange={event=>setSettings({...settings,instruction:(event.target.value||undefined) as JourneyRequest['instruction']})}>
               <option value="">No additional direction</option>{journeyInstructions.map(value=><option key={value} value={value}>{enumLabel(value)}</option>)}
             </select></Field>
@@ -160,7 +235,23 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
             {intelligence.approved && !intelligence.permittedChannels.includes(settings.channel) && <p className="card-detail">Choose a channel with granted consent for every member.</p>}
           </section> : audience.id && !audienceError && <p role="status">Loading audience intelligence…</p>}
           <Alert text={audienceError}/>
-          <button className="button primary mt-3" type="submit" disabled={Boolean(active)||!canGenerate}>{active==='generate'?'Generating…':'Generate AI Journey'}</button>
+          <section className="mt-3" aria-labelledby="generation-readiness">
+            <h3 id="generation-readiness">Generation readiness</h3>
+            <ul className="space-y-2 py-2 text-sm">
+              {readiness.map(item=><li key={item.label}>
+                <Badge tone={item.ready?'green':'neutral'}>{item.ready?(item.note?'Optional':'Ready'):'Pending'}</Badge>{' '}
+                <strong>{item.label}</strong>
+                {item.note && <span> · {item.note}</span>}
+                {!item.ready && <p>{item.hint} {item.href && <Link className="text-link" to={item.href}>{item.link}</Link>}</p>}
+              </li>)}
+            </ul>
+          </section>
+          <button className="button primary mt-3" type="submit" disabled={Boolean(active)||!canGenerate}>
+            {active==='generate' && <LoaderCircle className="motion-safe:animate-spin" size={16} aria-hidden="true"/>}
+            {active==='generate'?'Generating AI Journey...':generationFailed?'Retry AI Journey':'Generate AI Journey'}
+          </button>
+          {active==='generate' && <p className="mt-2 text-sm"><span role="status">{progress}</span> <span>{elapsed}s elapsed</span></p>}
+          {active && active!=='generate' && <p className="mt-2 text-sm" role="status">{active==='unlock'?'Checking Gemini access…':'Saving the current changes…'}</p>}
         </form>
         <Alert text={error}/>
         {status && <p role="status">{status}</p>}

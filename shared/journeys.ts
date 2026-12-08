@@ -1,4 +1,5 @@
 export const journeyObjectives = ['onboarding', 'retention', 're-engagement', 'cross-selling', 'upselling', 'lead-conversion', 'loyalty', 'subscription-renewal'] as const;
+export const offeringObjectives: readonly JourneyObjective[] = ['cross-selling', 'upselling', 'subscription-renewal'];
 export const journeyTones = ['helpful', 'professional', 'friendly'] as const;
 export type JourneyObjective = typeof journeyObjectives[number];
 export type JourneyChannel = 'email' | 'sms';
@@ -60,6 +61,7 @@ export type AudienceIntelligence = {
   name: string;
   size: number;
   membershipKey: string;
+  consentedChannels: JourneyChannel[];
   permittedChannels: JourneyChannel[];
   stages: string[];
   purchaseHistory: string;
@@ -71,3 +73,9 @@ export type AudienceIntelligence = {
   missing: string[];
   minimumGap: number;
 };
+
+export const journeyProgressMime = 'application/x-ndjson';
+
+export type JourneyProgress =
+  | { stage: 'provider' | 'validation' }
+  | { result: import('./api.ts').ApiResponse<JourneyDraft> };

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Router, json, type RequestHandler } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import type { JourneyDraft, JourneyStep, JourneyTarget, JourneyRequest } from '../../shared/journeys.ts';
+import { journeyProgressMime, type JourneyDraft, type JourneyStep, type JourneyTarget, type JourneyRequest, type JourneyProgress } from '../../shared/journeys.ts';
 import { audienceContext, prepareCrmContext } from '../src/ai/crm-context.ts';
 import { prepareFictionalContext } from '../src/ai/context.ts';
 import type { JourneyProvider, TokenUsage } from '../src/ai/provider.ts';
@@ -144,14 +144,24 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
       db.prepare(`INSERT INTO ai_journey_requests (workspace_id,id,fingerprint,provider,model,started_at,status)
         VALUES (?,?,?,?,?,?,'pending')`).run(workspace,id,fingerprint,provider.name,provider.model,started);
     });
+    const streamed=request.get('Accept')===journeyProgressMime;
+    const emit=(event:JourneyProgress)=>{
+      if (!streamed || response.destroyed) return;
+      response.write(JSON.stringify(event)+'\n');
+      response.flush?.();
+    };
+    if (streamed) response.status(200).type(journeyProgressMime).set('Cache-Control','no-store');
     let usage: TokenUsage = {};
+    let retries=0;
     const finish = (status: string) => db.prepare(`UPDATE ai_journey_requests SET status=?,input_tokens=?,output_tokens=?,
-      thinking_tokens=?,cached_tokens=?,duration_ms=? WHERE workspace_id=? AND id=?`).run(status,
-      usage.input ?? null, usage.output ?? null, usage.thinking ?? null, usage.cached ?? null, Date.now()-started,workspace,id);
+      thinking_tokens=?,cached_tokens=?,duration_ms=?,retries=? WHERE workspace_id=? AND id=?`).run(status,
+      usage.input ?? null, usage.output ?? null, usage.thinking ?? null, usage.cached ?? null, Date.now()-started,retries,workspace,id);
     try {
-      const result = await provider.generate(context.input);
+      emit({stage:'provider'});
+      const result = await provider.generate(context.input,()=>{retries++;});
       usage = result.usage;
       if (!result.text) throw new ApiError(502, result.status ?? 'AI_INCOMPLETE', 'Gemini did not return a complete draft. Try a different objective or shorter duration.');
+      emit({stage:'validation'});
       const current=crm ? prepareCrmContext(db,workspace,input) : context;
       let draft=validateJourney(result.text,input,current.eligible,current.minimumGap,Boolean(base));
       if (base && stepIndex!==undefined && stepIndex>=0) {
@@ -171,10 +181,16 @@ export function createAiJourneysRouter(db: DatabaseSync, provider: JourneyProvid
           .run(workspace,stored.id,id,JSON.stringify(stored));
         finish('complete');
       });
-      response.status(201).json({ ok: true, data: stored });
+      if (streamed) {
+        emit({result:{ok:true,data:stored}});
+        response.end();
+      } else response.status(201).json({ ok: true, data: stored });
     } catch (error) {
       finish(error instanceof ApiError ? error.code : 'AI_INTERNAL');
-      throw error;
+      if (!streamed) throw error;
+      const failure=error instanceof ApiError ? error : new ApiError(500,'AI_INTERNAL','JourneyIQ could not complete generation.');
+      emit({result:{ok:false,error:{code:failure.code,message:failure.message}}});
+      response.end();
     }
   });
   return router;

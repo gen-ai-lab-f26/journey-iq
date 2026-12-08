@@ -93,3 +93,14 @@ Earlier regression fixes covered flexible CSV header mapping, unauthorized “co
 ### December 8 CRM label check
 
 TypeScript, all 18 automated tests, and the production build passed in an isolated copy of `origin/main` with the CRM label edits applied. The original checkout's typecheck did not return during verification. The sandboxed test run could not open loopback listeners. With loopback access, all 18 tests passed. Headless Chrome confirmed sentence-case Journey Builder options on localhost. The shared ngrok URL served the same updated build after Express restarted with the existing database.
+
+### December 8 Journey Builder readiness and Gemini diagnostics
+
+| Check | Observed result |
+| --- | --- |
+| Readiness and loading | Chrome at 1280px verified seven readiness items on localhost and ngrok. No audience and unknown SMS consent blocked generation. Switching back to consented email enabled it. An intentionally interrupted browser request showed loading, elapsed time, and manual retry. |
+| Backend progress | Integration tests verified provider and validation events followed by a saved test draft. Live requests through both URLs delivered the provider stage. The ngrok run used the existing team code. |
+| Gemini diagnosis | The configured Free-tier key could retrieve Flash-Lite model metadata. A fictional generation before the change failed in 2.58 s with `AI_NETWORK`. The underlying Google response was HTTP 503 `UNAVAILABLE`. A separate, read-only diagnostic using Free-tier Gemini 3.8 Flash also returned HTTP 503 in 2.80 s. The deployed model was not changed. |
+| Live retest | Localhost returned `AI_PROVIDER_UNAVAILABLE` after 1.56 s with one retry recorded. A later manual localhost retry reported the same error in 1.36 s. The unlocked ngrok attempt returned `AI_TIMEOUT` in 11.98 s. None of these attempts saved a draft. Successful end-to-end generation latency was not measurable in this run. |
+| Context performance | Over 100 alternating read-only runs per version on the same approved fictional audience, median context preparation decreased from 2.21 ms to 1.19 ms. Both produced the same 639-byte input. Gemini output limits and final consent and eligibility revalidation were retained. |
+| Regression and deployment | TypeScript, all 18 tests, and the production build passed in an isolated source copy. Both URLs served the updated build from the existing Team Workspace. |
