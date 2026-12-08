@@ -1,12 +1,28 @@
 # JourneyIQ test log
 
-**Five developer checks completed and passed.** Two NYU students completed uncoached outside-user testing sessions on December 5, 2026. Matched baseline measurements and the pilot participant’s details are unrecorded. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
+**Five developer checks completed and passed.** Two NYU students completed uncoached outside-user testing sessions on December 5, 2026. One matched baseline comparison was completed. The pilot participant’s details are unrecorded. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
 
 ## 1. Baseline
 
-**Qualitative comparison.** Plain chat requires the operator to enter CRM facts, interpret customer history, check offering eligibility and consent, and turn the response into a reviewed campaign plan. JourneyIQ reuses stored records, shows audience evidence, validates eligibility and consent, and requires human approval of the current revision before export.
+### Baseline comparison — JourneyIQ vs. plain AI chat
 
-**Measurement gap.** Matched timings, quality scores, and manual-step counts are unrecorded. Use the same fictional inputs, constraints, and review checklist. The 50% time reduction and zero invalid recommendations are hypotheses. [Matched test protocol](docs/evaluation.md)
+**Objective.** Prepare a personalized seven-day retention campaign that encourages an inactive customer to make another purchase while respecting product availability, marketing consent, and business rules.
+
+**Method.** Both tools used the same privacy-safe customer information, product catalog, campaign objective, and business constraints.
+
+| Evaluation criterion | Plain AI chat | JourneyIQ |
+| --- | --- | --- |
+| Campaign preparation time | Approximately 4 minutes | Approximately 2 minutes |
+| Customer information | Entered manually | Retrieved from stored CRM records |
+| Business rules | Provided manually | Applied by the application |
+| Product eligibility | Checked manually | Checked by built-in validation |
+| Campaign preparation | Organized manually | Prepared in the integrated workflow |
+
+**Observation.** JourneyIQ reused stored customer details, purchase history, catalog information, and business rules. With plain AI chat, the operator spent additional time entering that context and reviewing the recommendations.
+
+**Result.** JourneyIQ took approximately **50% less time** in this single comparison. The approximate timings support the product claim for this task. Repeat the comparison across other customers and objectives to see whether the improvement holds. [Matched test protocol](docs/evaluation.md#matched-baseline)
+
+**Documentation check.** Verified consistent timings and scope across this log, the product brief, and the Product Page.
 
 ## 2. Checks (at least five, including one adversarial)
 

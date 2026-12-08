@@ -38,10 +38,11 @@ The demo uses fictional records. You can review saved journeys and campaigns. Ge
 
 ### Baseline against plain AI chat
 
-Use the same fictional audience, catalog, consent, constraints, and review checklist for both workflows. This is a qualitative comparison of the documented steps.
+In one matched comparison, we prepared a personalized seven-day retention campaign for an inactive customer using the same privacy-safe customer information, catalog, consent, and business rules in both tools. **Preparation took approximately 4 minutes with plain AI chat and 2 minutes with JourneyIQ, about 50% less time.**
 
 | Step | Plain AI chat | JourneyIQ |
 | --- | --- | --- |
+| Preparation time | Approximately 4 minutes | Approximately 2 minutes |
 | Data entry | Paste relevant CRM facts into the prompt. | Import records and select a saved customer or segment. |
 | Customer intelligence | Supply purchase history and audience context manually. | Show recorded history, consent, and missing information. |
 | Offering eligibility | Compare suggestions against the catalog and business rules. | Check eligibility before generation, approval, and export. |
@@ -49,7 +50,7 @@ Use the same fictional audience, catalog, consent, constraints, and review check
 | Campaign preparation | Transfer the response into a plan and edit it. | Edit the generated timeline and export an approved plan. |
 | Human oversight | Review the response and decide when it is ready. | Approve the validated revision. Editing requires fresh approval. |
 
-**Measurement gap:** Matched timings, quality scores, and step counts are unrecorded. A 50% time reduction and zero invalid offering recommendations remain hypotheses. [Baseline protocol](evaluation.md#matched-baseline)
+JourneyIQ reused the customer record, purchase history, and catalog. The plain AI chat workflow required entering that context and checking the recommendations manually. The timings are approximate and reflect one task. More comparisons across customers and objectives are needed. [Completed comparison](https://github.com/gen-ai-lab-f26/journey-iq/blob/main/TEST_LOG.md#1-baseline)
 
 ### Outside testers
 

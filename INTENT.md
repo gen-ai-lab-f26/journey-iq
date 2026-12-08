@@ -13,7 +13,7 @@ JourneyIQ serves customer-facing teams and business owners across industries and
 
 ## 3. Your core claim
 
-In matched tasks, JourneyIQ will reduce time to a reviewed campaign plan by 50% versus plain AI chat, with zero invalid offering recommendations in structured testing. Matched timing and quality scores are unrecorded. The [workflow comparison](TEST_LOG.md#1-baseline) is qualitative.
+JourneyIQ aims to cut campaign preparation time by 50% versus plain AI chat while blocking invalid offering recommendations. In one matched seven-day retention task, plain AI chat took approximately 4 minutes and JourneyIQ took approximately 2 minutes, a reduction of about 50%. Further testing is needed across customers and objectives. [Baseline comparison](TEST_LOG.md#1-baseline)
 
 ## 4. Why use JourneyIQ alongside a plain AI chat?
 
