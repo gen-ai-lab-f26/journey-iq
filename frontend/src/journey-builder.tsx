@@ -3,11 +3,10 @@ import { useSearchParams } from 'react-router';
 import type { ApiResponse } from '../../shared/api.ts';
 import { journeyInstructions, journeyObjectives, journeyTones, type AudienceIntelligence, type JourneyDraft, type JourneyRequest, type JourneyTarget } from '../../shared/journeys.ts';
 import type { WorkspacePreferences, WorkspaceView } from '../../shared/workspace.ts';
-import { Alert, Badge, Card, Empty, Field, Heading } from './ui.tsx';
+import { Alert, Badge, Card, Empty, Field, Heading, enumLabel } from './ui.tsx';
 
 const api='/api/ai';
 const initial:JourneyRequest={scenario:'fictional',objective:'retention',channel:'email',duration:14,tone:'helpful',frequency:3};
-const label=(value:string)=>value.replaceAll('-',' ');
 type Access={unlocked:boolean;canUnlock:boolean};
 
 async function send<T>(path:string,options?:RequestInit) {
@@ -131,26 +130,26 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
               {(audience.type==='customer'?data.customers:data.segments).map(item=><option key={item.id} value={item.id}>{item.name??item.id}</option>)}
             </select></Field>
             <Field label="Campaign objective"><select className="field" value={settings.objective} onChange={event=>setSettings({...settings,objective:event.target.value as JourneyRequest['objective']})}>
-              {journeyObjectives.map(value=><option value={value} key={value}>{label(value)}</option>)}
+              {journeyObjectives.map(value=><option value={value} key={value}>{enumLabel(value)}</option>)}
             </select></Field>
             <Field label="Communication channel"><select className="field" value={settings.channel} onChange={event=>setSettings({...settings,channel:event.target.value as JourneyRequest['channel']})}>
               <option value="email">Email</option><option value="sms">SMS</option>
             </select></Field>
             <Field label="Journey duration (days)"><input className="field" type="number" min={7} max={30} required value={settings.duration||''} onChange={event=>setSettings({...settings,duration:event.target.valueAsNumber})}/></Field>
             <Field label="Brand tone"><select className="field" value={settings.tone} onChange={event=>setSettings({...settings,tone:event.target.value as JourneyRequest['tone']})}>
-              {journeyTones.map(value=><option value={value} key={value}>{value}</option>)}
+              {journeyTones.map(value=><option value={value} key={value}>{enumLabel(value)}</option>)}
             </select></Field>
             <Field label="Minimum days between messages"><input className="field" type="number" required min={intelligence?.minimumGap??3} max={Math.max(3,settings.duration-1)} value={settings.frequency||''} onChange={event=>setSettings({...settings,frequency:event.target.valueAsNumber})}/></Field>
             <Field label="Optional business instruction"><select className="field" value={settings.instruction??''} onChange={event=>setSettings({...settings,instruction:(event.target.value||undefined) as JourneyRequest['instruction']})}>
-              <option value="">No additional direction</option>{journeyInstructions.map(value=><option key={value} value={value}>{label(value)}</option>)}
+              <option value="">No additional direction</option>{journeyInstructions.map(value=><option key={value} value={value}>{enumLabel(value)}</option>)}
             </select></Field>
           </div>
           {intelligence ? <section className="mt-3" aria-label="Audience intelligence">
             <h3>Audience intelligence</h3>
             <dl className="definition">
-              <dt>Lifecycle</dt><dd>{intelligence.stages.map(label).join(', ')||'Unknown'} · {intelligence.size} {intelligence.size===1?'member':'members'}</dd>
+              <dt>Lifecycle</dt><dd>{intelligence.stages.map(enumLabel).join(', ')||'Unknown'} · {intelligence.size} {intelligence.size===1?'member':'members'}</dd>
               <dt>Recorded history</dt><dd>{intelligence.purchaseHistory}; {intelligence.interactions}</dd>
-              <dt>Permitted channels</dt><dd>{intelligence.permittedChannels.join(', ')||'None with granted consent'}</dd>
+              <dt>Permitted channels</dt><dd>{intelligence.permittedChannels.map(enumLabel).join(', ')||'None with granted consent'}</dd>
               <dt>Recorded preferences</dt><dd>{intelligence.preferences.join(', ')||'None'}</dd>
               <dt>Eligible offerings</dt><dd>{intelligence.offers.map(offer=>offer.name).join(', ')||'None'}</dd>
               <dt>Offerings approved for Gemini</dt><dd>{intelligence.generationOffers.map(offer=>offer.name).join(', ')||'None'}</dd>
@@ -184,7 +183,7 @@ export function JourneyBuilder({data}:{data:WorkspaceView}) {
           <ol className="stack journey-timeline">
             {draft.steps.map((step,index)=><li className="card" key={step.id}>
               <h3>Step {index+1} · Day {step.day} · {step.title}</h3>
-              <p>{step.channel.toUpperCase()} · {step.actionObjective}</p>
+              <p>{enumLabel(step.channel)} · {step.actionObjective}</p>
               <div className="form-grid">
                 <Field label="Send day"><input className="field" type="number" min={1} max={draft.configuration?.duration??30} disabled={!editAllowed||Boolean(active)} value={step.day||''} onChange={event=>changeStep(step.id,{day:event.target.valueAsNumber})}/></Field>
                 {step.channel==='email' && <Field label="Subject"><input className="field" maxLength={100} disabled={!editAllowed||Boolean(active)} value={step.subject} onChange={event=>changeStep(step.id,{subject:event.target.value})}/></Field>}

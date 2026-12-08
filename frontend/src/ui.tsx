@@ -67,3 +67,11 @@ export function Modal({ title, close, children }: { title: string; close: () => 
 export function Alert({ text }: { text: string }) {
   return text ? <p role="alert" className="notice crm-error">{text}</p> : null;
 }
+
+export function enumLabel(value: string) {
+  if (value === 'sms') return 'SMS';
+  const words = value === 'cross-selling' || value === 're-engagement'
+    ? value
+    : value.replace(/[-_]/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

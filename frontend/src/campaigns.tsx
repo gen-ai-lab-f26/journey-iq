@@ -3,10 +3,9 @@ import type { ApiResponse } from '../../shared/api.ts';
 import { campaignStatuses, reviewChecks, type Campaign } from '../../shared/campaigns.ts';
 import type { WorkspacePreferences } from '../../shared/workspace.ts';
 import type { JourneyDraft } from '../../shared/journeys.ts';
-import { Alert, Badge, Card, Empty, Field, Heading, Table } from './ui.tsx';
+import { Alert, Badge, Card, Empty, Field, Heading, Table, enumLabel } from './ui.tsx';
 
 type Summary={id:string;name:string;status:Campaign['status']};
-const label=(value:string)=>value.replaceAll('_',' ');
 async function read<T>(path:string,method='GET',body?:unknown) {
   const result=await fetch('/api'+path,{method,headers:body?{'Content-Type':'application/json'}:undefined,
     body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});
@@ -83,17 +82,17 @@ export function Campaigns() {
     <Card title="Campaign register">
       <div className="form-grid">
         <Field label="Search campaigns"><input className="field" value={search} onChange={event=>setSearch(event.target.value)}/></Field>
-        <Field label="Status"><select className="field" value={filter} onChange={event=>setFilter(event.target.value)}><option value="">All statuses</option>{campaignStatuses.map(value=><option key={value} value={value}>{label(value)}</option>)}</select></Field>
+        <Field label="Status"><select className="field" value={filter} onChange={event=>setFilter(event.target.value)}><option value="">All statuses</option>{campaignStatuses.map(value=><option key={value} value={value}>{enumLabel(value)}</option>)}</select></Field>
       </div>
       {visible.length?<Table label="Campaigns" columns={['Campaign','Status']} rows={visible.map(row=>({id:row.id,cells:[
         <button className="text-link" disabled={busy} onClick={()=>void run(async()=>refresh(await read<Campaign>('/campaigns/'+row.id)))}>{row.name}</button>,
-        <Badge tone={row.status==='approved'||row.status==='exported'?'green':'neutral'}>{label(row.status)}</Badge>,
+        <Badge tone={row.status==='approved'||row.status==='exported'?'green':'neutral'}>{enumLabel(row.status)}</Badge>,
       ]}))}/>:ready&&<Empty title="No matching campaigns" detail="Create a campaign from a saved journey or change your filters."/>}
     </Card>
     {selected&&<Card title="Campaign review">
       <div className="stack">
-        <div><Badge>{label(selected.status)} · Revision {selected.revision}</Badge>
-          <p><strong>{selected.plan.audienceName??selected.plan.audienceSummary}</strong> · {label(selected.plan.objective)}</p>
+        <div><Badge>{enumLabel(selected.status)} · Revision {selected.revision}</Badge>
+          <p><strong>{selected.plan.audienceName??selected.plan.audienceSummary}</strong> · {enumLabel(selected.plan.objective)}</p>
           <p>{selected.plan.strategy}</p><p>Next action: {selected.plan.nextAction}</p>
           {!!selected.plan.insights.length&&<p>Insights: {selected.plan.insights.join(' ')}</p>}
           {!!selected.plan.assumptions.length&&<p>Assumptions: {selected.plan.assumptions.join(' ')}</p>}

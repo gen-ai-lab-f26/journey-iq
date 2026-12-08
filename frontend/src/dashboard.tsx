@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { lazy, Suspense } from 'react';
 import { type WorkspaceView } from '../../shared/workspace.ts';
 import { calculatedLabels } from '../../shared/segments.ts';
-import { Badge, Card, Empty, Heading, money } from './ui.tsx';
+import { Badge, Card, Empty, Heading, money, enumLabel } from './ui.tsx';
 
 function customerCount(data: WorkspaceView) {
   return data.lifecycle.reduce((total, row) => total + row.count, 0);
@@ -49,7 +49,7 @@ export function Overview({ data, connected }: { data: WorkspaceView; connected: 
     <div className="dashboard-grid">
       <Card title="Customer growth" detail="Customer records added by month"><GrowthChart data={data} /></Card>
       <Card title="Lifecycle distribution" detail="Calculated lifecycle stages"><LifecycleDistribution data={data} /></Card>
-      <Card title="Campaign statuses">{data.campaigns.length?<ul className="simple-list">{[...new Set(data.campaigns.map(item=>item.status))].map(status=><li key={status}>{status.replaceAll('_',' ')} <strong>{data.campaigns.filter(item=>item.status===status).length}</strong></li>)}</ul>:<Empty title="No campaigns yet" detail="Campaign statuses appear after creation."/>}</Card>
+      <Card title="Campaign statuses">{data.campaigns.length?<ul className="simple-list">{[...new Set(data.campaigns.map(item=>item.status))].map(status=><li key={status}>{enumLabel(status)} <strong>{data.campaigns.filter(item=>item.status===status).length}</strong></li>)}</ul>:<Empty title="No campaigns yet" detail="Campaign statuses appear after creation."/>}</Card>
       <Card title="Recent activity">{data.activity.length ? <ul className="activity-list">{data.activity.map(event => <li key={event.id}><Activity size={16} aria-hidden="true" /><span>{event.label}</span><time>{event.time}</time></li>)}</ul> :
         <Empty title="No activity recorded" detail="Workspace activity will appear here when it is recorded." />}</Card>
       <Card title="JourneyIQ Intelligence" detail="Rule-based engagement opportunities">

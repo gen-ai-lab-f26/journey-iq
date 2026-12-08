@@ -3,10 +3,9 @@ import type { ApiResponse } from '../../shared/api.ts';
 import { behavioralLabels } from '../../shared/segments.ts';
 import type { AnalyticsReport,WorkspaceView } from '../../shared/workspace.ts';
 import { LifecycleDistribution } from './dashboard.tsx';
-import { Alert,Card,Empty,Field,Heading,Loading,Table,money } from './ui.tsx';
+import { Alert,Card,Empty,Field,Heading,Loading,Table,money, enumLabel } from './ui.tsx';
 
 const Chart=lazy(()=>import('./growth-chart.tsx'));
-const format=(label:string)=>label.replaceAll('_',' ');
 
 export function Analytics({data}:{data:WorkspaceView}){
   const [report,setReport]=useState<AnalyticsReport>();
@@ -26,7 +25,7 @@ export function Analytics({data}:{data:WorkspaceView}){
     return ()=>controller.abort();
   },[query,request]);
   const breakdown=(title:string,rows:{label:string;count:number}[],column='Count')=><Card title={title}>
-    {rows.length?<Table label={title} columns={['Category',column]} rows={rows.map((row,index)=>({id:String(index),cells:[format(row.label),row.count]}))}/>:
+    {rows.length?<Table label={title} columns={['Category',column]} rows={rows.map((row,index)=>({id:String(index),cells:[row.label,row.count]}))}/>:
       <Empty title="No recorded data" detail="This breakdown will appear when matching records are available."/>}
   </Card>;
   return <><Heading title="Analytics" detail="Review recorded activity and current customer segments."/>
@@ -50,10 +49,10 @@ export function Analytics({data}:{data:WorkspaceView}){
         {report.purchasers>0&&<p>{(report.transactions/report.purchasers).toFixed(2)} recorded transactions per purchasing customer in the period.</p>}
       </Card>
       {breakdown('Customer acquisition sources',report.sources)}
-      {breakdown('Customer types',report.types)}
+      {breakdown('Customer types',report.types.map(row=>({...row,label:enumLabel(row.label)})))}
       {breakdown('Offering popularity',report.offerings,'Recorded quantity')}
       {breakdown('Saved journeys by date',report.journeys)}
-      {breakdown('Campaign status',report.campaignStatuses)}
+      {breakdown('Campaign status',report.campaignStatuses.map(row=>({...row,label:enumLabel(row.label)})))}
       <Card title="Gemini usage" detail="Live requests only. Missing provider metrics are shown as unavailable.">
         <dl className="definition"><dt>Requests</dt><dd>{report.usage.requests}</dd><dt>Completed</dt><dd>{report.usage.completed}</dd>
           <dt>Input tokens</dt><dd>{report.usage.input??'Unavailable'}</dd><dt>Output tokens</dt><dd>{report.usage.output??'Unavailable'}</dd>

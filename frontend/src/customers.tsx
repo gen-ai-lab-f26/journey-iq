@@ -6,7 +6,7 @@ import { currencyDigits } from '../../shared/offerings.ts';
 import { customerApi, message } from './customer-api.ts';
 import { ProfileSegmentation } from './segments.tsx';
 import { CsvImporter } from './csv-importer.tsx';
-import { Alert, Modal, Badge, Card, Empty, Field, Heading, Loading, Table, money } from './ui.tsx';
+import { Alert, Modal, Badge, Card, Empty, Field, Heading, Loading, Table, money, enumLabel } from './ui.tsx';
 
 type Props = { refresh: () => void };
 const stageOptions = Object.entries(lifecycleLabels);
@@ -23,7 +23,7 @@ function Select({ label, value, set, options }: { label: string; value: string; 
     {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
   </select></Field>;
 }
-const options = (values: readonly string[]) => values.map(value => [value, value[0].toUpperCase() + value.slice(1)] as const);
+const options = (values: readonly string[]) => values.map(value => [value, enumLabel(value)] as const);
 
 function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; close: () => void; done: (record: CustomerRecord) => void }) {
   const [data, setData] = useState<CustomerInput>(() => existing ? { ...existing, firstName: existing.firstName || (!existing.lastName && !existing.company ? existing.name : '') } : { ...blank, reference: crypto.randomUUID(), type: 'individual' });
@@ -48,7 +48,7 @@ function CustomerForm({ existing, close, done }: { existing?: CustomerRecord; cl
         <Select label="Lifecycle stage" value={data.lifecycle} set={update('lifecycle')} options={[[ '', 'Unassigned'], ...stageOptions.filter(([key]) => key !== 'unknown')]} />
         <Select label="Lead or prospect status" value={data.leadStatus} set={update('leadStatus')} options={[[ '', 'Unspecified'], ...options(['lead','prospect'])]} />
         <Select label="Preferred channel" value={data.preferredChannel} set={update('preferredChannel')} options={[[ '', 'Unspecified'], ...options(channels)]} />
-        {channels.map(channel => <Select key={channel} label={`${channel.toUpperCase()} consent`} value={data[`${channel}Consent`] || 'unknown'} set={update(`${channel}Consent`)} options={options(consentValues)} />)}
+        {channels.map(channel => <Select key={channel} label={`${enumLabel(channel)} consent`} value={data[`${channel}Consent`] || 'unknown'} set={update(`${channel}Consent`)} options={options(consentValues)} />)}
       </div>
       {(['preferences', 'notes'] as const).map(key => <Field key={key} label={labels[key]!}><textarea className="field" value={data[key]} onChange={event => update(key)(event.target.value)} /></Field>)}
       <Alert text={error} /><button className="button primary" disabled={busy}>{busy ? 'Saving…' : 'Save customer'}</button>
@@ -244,8 +244,8 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
     <div className="dashboard-grid">
       <Card title="Contact and company"><dl className="definition">{fields.map(([label, value]) => <div className="definition-row" key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl></Card>
       <Card title="Preferences and marketing consent"><dl className="definition">
-        <dt>Preferred channel</dt><dd>{customer.preferredChannel || '—'}</dd><dt>Preferences</dt><dd>{customer.preferences || '—'}</dd>
-        {channels.map(channel => <div className="definition-row" key={channel}><dt>{channel.toUpperCase()} consent</dt><dd><Badge>{customer[`${channel}Consent`]}</Badge></dd></div>)}
+        <dt>Preferred channel</dt><dd>{enumLabel(customer.preferredChannel) || '—'}</dd><dt>Preferences</dt><dd>{customer.preferences || '—'}</dd>
+        {channels.map(channel => <div className="definition-row" key={channel}><dt>{enumLabel(channel)} consent</dt><dd><Badge>{customer[`${channel}Consent`]}</Badge></dd></div>)}
       </dl></Card>
       <Card title="Recorded spending" detail="Completed transactions, separate by currency.">
         <dl className="definition"><dt>Total recorded spending</dt><dd>{[...spending].map(([currency, minor]) => money(minor, currency)).join(' · ') || '—'}</dd>
@@ -267,14 +267,14 @@ export function CustomerProfile({ refresh, workspace }: Props & { workspace: Wor
     </Card>
     <Card title="Interaction history" detail="Log interactions that took place outside JourneyIQ.">
       {data.interactions.length ? <Table label="Interactions" columns={['Date','Channel','Description','Notes']} rows={data.interactions.map(item => ({
-        id: item.id, cells: [item.date.slice(0,10),item.channel,item.description,item.notes || '—'],
+        id: item.id, cells: [item.date.slice(0,10),enumLabel(item.channel),item.description,item.notes || '—'],
       }))} /> : <Empty title="No interactions recorded" detail="Record a conversation, support request, or other interaction." />}
       <div className="actions"><button className="button" onClick={() => setModal('interactions')}>Record interaction</button></div>
     </Card>
     <div className="dashboard-grid">
       <Card title="Activity timeline">{data.activity.length ? <ul className="activity-list">{data.activity.map(item => <li key={item.id}><span>{item.description}</span><time>{item.date}</time></li>)}</ul> : <Empty title="No activity recorded" detail="Updates to this record will appear here." />}</Card>
       <Card title="Associated journeys and campaigns" detail="AI journey generation is unavailable.">
-        {data.journeys.length || data.campaigns.length ? <ul className="simple-list">{data.journeys.map(item => <li key={'journey-' + item.id}>Journey · {item.objective}</li>)}{data.campaigns.map(item => <li key={'campaign-' + item.id}>Campaign · {item.name}</li>)}</ul>
+        {data.journeys.length || data.campaigns.length ? <ul className="simple-list">{data.journeys.map(item => <li key={'journey-' + item.id}>Journey · {enumLabel(item.objective)}</li>)}{data.campaigns.map(item => <li key={'campaign-' + item.id}>Campaign · {item.name}</li>)}</ul>
           : <Empty title="No linked records" detail="Saved journeys and campaigns associated with this customer will appear here." />}
       </Card>
     </div>

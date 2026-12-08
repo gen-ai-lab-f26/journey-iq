@@ -1,6 +1,6 @@
 # JourneyIQ test log
 
-**Five developer checks completed and passed.** Two NYU outside-user tasks and proposed observations are documented. Participant confirmation, matched baseline measurements, and the pilot participant’s details are unrecorded. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
+**Five developer checks completed and passed.** Two NYU students completed uncoached outside-user testing sessions on December 5, 2026. Matched baseline measurements and the pilot participant’s details are unrecorded. Tests used fictional data. Live Gemini results are labeled separately from mock and automated results.
 
 ## 1. Baseline
 
@@ -34,14 +34,14 @@ The Node integration run reported **1 passed, 0 failed**. It made no live Gemini
 
 **Goal.** Evaluate whether students with marketing and business backgrounds can navigate JourneyIQ independently, generate relevant journeys, and understand its recommendations.
 
-**Status.** The observations below await participant confirmation. Testing dates, completion times, assistance, and direct participant feedback are unrecorded. [Outside testing protocol](docs/evaluation.md)
+**Sessions.** Both took place on December 5, 2026, Eastern Time. Neither tester received coaching. The project team confirmed the observations below. Each session lasted seven minutes.
 
-| Tester | Task | Observation to confirm | Suggested improvement |
-| --- | --- | --- | --- |
-| 1 · NYU marketing student | Act as a marketing manager re-engaging inactive customers. Find a customer with no recent purchase, generate a retention journey, and review the messages and timing. | The tester may have navigated the customer records and generated a journey independently, then confused days since the last purchase with the recommended send day. | Label past activity separately from future send timing. |
-| 2 · NYU business student | Prepare a cross-selling journey using purchase history and compare its recommended offerings with the catalog. | The tester may have found the Customers page and Journey Builder easy to navigate but been unsure why some offerings were excluded. | Explain inclusion and exclusion using availability, purchase history, recorded preferences, and business rules. |
+| Tester | Time | Task | Confirmed observation and feedback | Suggested improvement |
+| --- | --- | --- | --- | --- |
+| NYU marketing student | 3:00 p.m. ET | Find a customer with no recent purchase, generate a retention journey, and review its messages and timing. | The tester found the customer and generated a journey independently. They had trouble distinguishing days since the last purchase from the recommended send day. | Label past customer activity and future send timing separately. |
+| NYU business student | 6:00 p.m. ET | Use an existing customer’s purchase history to prepare a cross-selling journey, then review its recommendations and edit a message for approval and export. | The tester found the customer profiles and Journey Builder easy to navigate. They wanted to know why some catalog offerings had been excluded. | Explain eligibility and exclusions using availability, purchase history, recorded preferences, and business rules. |
 
-**Overall evaluation.** Timing clarity and offering eligibility explanations are the two usability issues to investigate. Confirm the observations with participants before counting either as a finding. The five completed developer checks stand on their own. Matched measurements and confirmed outside-user outcomes are unrecorded.
+**Overall evaluation.** The sessions exposed two usability gaps. The timeline needs clearer labels for past activity and future outreach, and offering recommendations need visible explanations for inclusions and exclusions. The sessions did not measure speed or quality against plain AI chat.
 
 ## 4. One real failure, and the fix
 
@@ -89,3 +89,7 @@ At the pricing snapshot, five measured Free-tier Gemini attempts produced four a
 | Documentation and assets | Local Markdown links were verified. Fictional screenshots were reviewed for credentials and contact details. The demo runbook, presentation, and backup video were removed at the owner’s request. |
 
 Earlier regression fixes covered flexible CSV header mapping, unauthorized “complimentary” wording in exports, and macOS offloading during build and Git staging. These are separate from the shared-database failure in Section 4.
+
+### December 8 CRM label check
+
+TypeScript, all 18 automated tests, and the production build passed in an isolated copy of `origin/main` with the CRM label edits applied. The original checkout's typecheck did not return during verification. The sandboxed test run could not open loopback listeners. With loopback access, all 18 tests passed. Headless Chrome confirmed sentence-case Journey Builder options on localhost. The shared ngrok URL served the same updated build after Express restarted with the existing database.
